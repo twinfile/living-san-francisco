@@ -1,14 +1,12 @@
+import { ckanDatastoreSql } from '@twinfile/feeds';
 import type { AdapterContext } from '../../../../server/src/core/adapter.ts';
 import { localTime, plain } from '../../../../server/src/core/adapter.ts';
 
 export const DAY = 86400e3, HOUR = 3600e3;
 
 /** Analyze Boston (CKAN) read-only SQL. Documented API, PDDL data. */
-const CKAN = 'https://data.boston.gov/api/3/action/datastore_search_sql?sql=';
-export async function ckan<T = Record<string, any>>(ctx: AdapterContext, sql: string): Promise<T[]> {
-  const d = await ctx.json(CKAN + encodeURIComponent(sql), { timeoutMs: 45000 });
-  if (!d?.success) throw new Error('data.boston.gov query failed');
-  return d.result.records;
+export async function ckan<T = Record<string, any>>(_ctx: AdapterContext, sql: string): Promise<T[]> {
+  return await ckanDatastoreSql({ sql, timeoutMs: 45000 }) as T[];
 }
 /** Socrata SoQL GET */
 export const soda = <T = Record<string, any>>(ctx: AdapterContext, host: string, id: string, q: Record<string, string | number>) =>

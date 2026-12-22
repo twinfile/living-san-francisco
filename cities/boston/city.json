@@ -80,6 +80,19 @@
     "standing": "A personal, non-commercial alpha built with AI-assisted development. Not affiliated with or endorsed by the MBTA, the City of Boston or any data provider. Not for navigation, safety or travel decisions. No accounts, no tracking."
   },
   "feeds": {
+    "weather": {
+      "station": "KBOS",
+      "climateStation": "KBOS",
+      "climateLabel": "Logan",
+      "normalsStation": "BOSthr 9",
+      "normalsLabel": "Boston (NWS climate record since 1872)",
+      "recordsFromYear": 1872,
+      "airnow": { "state": "MA", "areas": ["Boston Metro"] },
+      "airSource": "EPA AirNow (Boston Metro), with CAMS model concentrations via Open-Meteo",
+      "radar": { "west": -72.4, "south": 41.4, "east": -69.6, "north": 43.4 }
+    },
+    "alerts": { "zones": ["MAZ005", "MAZ006", "MAZ007", "MAZ013", "MAZ014", "MAZ015", "MAZ016", "MAZ018", "MAZ019", "MAC009", "MAC017", "MAC021", "MAC023", "MAC025", "ANZ230", "ANZ231", "ANZ251"], "office": "box", "stormOffices": ["BOX"] },
+    "space": { "auroraKp": 6 },
     "internet": {
       "ioda": { "entityType": "region", "entityCode": "4408", "name": "Massachusetts" },
       "cloudflare": { "location": "US", "match": "Massachusetts|Boston|New England" },

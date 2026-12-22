@@ -1,3 +1,4 @@
+import { fetchJson, SOURCES, withQuery } from '@twinfile/feeds';
 import { defineAdapter, ts, csv, localTime, localDate, MPS_PER_KNOT, plain } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { readings } from '../../../../server/src/adapters/env/_readings.ts';
@@ -8,7 +9,7 @@ const asos = defineAdapter({
   id: 'asos',
   intervalMs: 10 * 60e3,
   async poll(ctx) {
-    const d = await ctx.json('https://aviationweather.gov/api/data/metar?bbox=42.15,-71.34,42.60,-70.70&format=json'), out: Entity[] = [];
+    const d = await fetchJson(withQuery(SOURCES.metar.observation, { bbox: '42.15,-71.34,42.60,-70.70', format: 'json' })) as any[], out: Entity[] = [];
     for (const m of d ?? []) {
       const t = ts(m.obsTime); if (!t || Date.now() - t > 3 * 3600e3) continue;
       const base = (m.clouds ?? []).find((c: any) => /BKN|OVC|VV/.test(c.cover))?.base, vis = /^[\d.]+/.exec(String(m.visib ?? ''))?.[0];
