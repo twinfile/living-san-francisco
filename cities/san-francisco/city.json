@@ -39,7 +39,11 @@
     },
     "alerts": { "zones": ["CAZ006", "CAC075"], "office": "mtr", "stormOffices": ["MTR"] },
     "space": { "auroraKp": 7 },
-    "holidays": { "country": "US", "counties": ["US-CA"] }
+    "holidays": { "country": "US", "counties": ["US-CA"] },
+    "internet": {
+      "ioda": { "entityType": "country", "entityCode": "US", "name": "United States" },
+      "cloudflare": { "location": "US", "match": "San Francisco|Bay Area|Golden Gate" }
+    }
   },
   "units": "us",
   "seasons": "evergreen",

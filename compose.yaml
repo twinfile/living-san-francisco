@@ -13,8 +13,6 @@ services:
   app:
     build:
       context: .
-      secrets:
-        - npm_token
       args: { CITY: "${CITY:-san-francisco}" }
     image: living-${CITY:-san-francisco}
     restart: unless-stopped
@@ -71,7 +69,3 @@ services:
 volumes:
   data:
   caddy:
-
-secrets:
-  npm_token:
-    environment: NODE_AUTH_TOKEN

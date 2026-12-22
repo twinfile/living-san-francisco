@@ -844,7 +844,7 @@
    "result": "HTTP 200; 37 connected on 17 networks, 1 anchor"
   },
   "limitations": "Counts only: probe descriptions can identify volunteers, so they are not requested.",
-  "adapter": "cities/boston/adapters/science/network.ts"
+  "adapter": "server/src/adapters/internet/outages.ts"
  },
  {
   "id": "ioda",
@@ -868,7 +868,7 @@
    "result": "HTTP 200; no outages, 88367 routed /24s"
   },
   "limitations": "Responses carry \"All Rights Reserved\" and no data license was found. The related software is licensed for academic use. Get permission before public or commercial hosting. Outage events have not been seen for this region.",
-  "adapter": "cities/boston/adapters/science/network.ts"
+  "adapter": "server/src/adapters/internet/outages.ts"
  },
  {
   "id": "cloudflare-radar",
@@ -892,7 +892,7 @@
    "result": "HTTP 400 without a token; mapping untested"
   },
   "limitations": "CC BY-NC.",
-  "adapter": "cities/boston/adapters/science/network.ts",
+  "adapter": "server/src/adapters/internet/outages.ts",
   "activation": "CLOUDFLARE_RADAR_TOKEN"
  },
  {
@@ -917,7 +917,7 @@
    "result": "HTTP 200; all four fully visible"
   },
   "limitations": "Updated every 8 h, so it will not catch short outages.",
-  "adapter": "cities/boston/adapters/science/network.ts"
+  "adapter": "server/src/adapters/internet/outages.ts"
  },
  {
   "id": "peeringdb",

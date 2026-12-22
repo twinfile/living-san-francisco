@@ -29,6 +29,15 @@
     "space": { "auroraKp": 6 },
     "holidays": { "country": "US", "counties": ["US-WA"] }
   },
+  "feeds": {
+    "weather": { "station": "KSEA" },
+    "space": { "auroraKp": 6 },
+    "holidays": { "country": "US", "counties": ["US-WA"] },
+    "internet": {
+      "ioda": { "entityType": "country", "entityCode": "US", "name": "United States" },
+      "cloudflare": { "location": "US", "match": "Seattle|Washington|Puget Sound" }
+    }
+  },
   "transit": [
     { "id": "kcm", "name": "King County Metro", "vehicles": "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepositions.pb", "gtfs": "https://metro.kingcounty.gov/GTFS/google_transit.zip" },
     { "id": "soundtransit", "name": "Sound Transit", "vehicles": "https://feeds.sound-transit.continuousgtfs.io/vehicle_positions.pb", "gtfs": "https://www.soundtransit.org/GTFS-rail/40_gtfs.zip" }

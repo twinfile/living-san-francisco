@@ -107,6 +107,11 @@ export interface City {
     alerts?: { zones?: string[]; office?: string; officeUrl?: string; stormOffices?: string[] };
     space?: { auroraKp?: number };
     holidays?: { country?: string; counties?: string[] };
+    internet?: {
+      ioda?: { entityType: 'country' | 'region' | 'asn' | 'geoasn'; entityCode: string; name?: string };
+      cloudflare?: { location?: string; match?: string };
+      networks?: Record<string, string>;
+    };
   };
 }
 

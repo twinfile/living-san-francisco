@@ -530,5 +530,102 @@
   },
   "limitations": "A calendar of public holidays, not a local events listing.",
   "adapter": "server/src/adapters/culture/holidays.ts"
+ },
+ {
+  "id": "ripe-atlas",
+  "name": "Internet probes online",
+  "provider": "RIPE NCC",
+  "category": "internet",
+  "docs": "https://atlas.ripe.net/docs/apis/",
+  "endpoint": "https://atlas.ripe.net/api/v2/probes/",
+  "dataType": "JSON",
+  "coverage": "The city's bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "minutes",
+  "observedLatency": null,
+  "license": "RIPE Atlas terms",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-22",
+   "result": "Engine adapter reads RIPE Atlas probe counts through @twinfile/feeds"
+  },
+  "limitations": "Counts only: probe descriptions can identify volunteers, so they are not requested.",
+  "adapter": "server/src/adapters/internet/outages.ts"
+ },
+ {
+  "id": "ioda",
+  "name": "Internet outage signals",
+  "provider": "IODA, Georgia Tech",
+  "category": "internet",
+  "docs": "https://ioda.inetintel.cc.gatech.edu/",
+  "endpoint": "https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
+  "dataType": "JSON",
+  "coverage": "The city's IODA country or region",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "10 min",
+  "observedLatency": null,
+  "license": "copyright Georgia Tech, data license unclear",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-22",
+   "result": "Engine adapter reads IODA outages and signals through @twinfile/feeds"
+  },
+  "limitations": "Responses carry \"All Rights Reserved\" and no data license was found. The related software is licensed for academic use. Get permission before public or commercial hosting.",
+  "adapter": "server/src/adapters/internet/outages.ts"
+ },
+ {
+  "id": "cloudflare-radar",
+  "name": "Cloudflare Radar outages",
+  "provider": "Cloudflare",
+  "category": "internet",
+  "docs": "https://developers.cloudflare.com/radar/",
+  "endpoint": "https://api.cloudflare.com/client/v4/radar/annotations/outages",
+  "dataType": "JSON",
+  "coverage": "The city's country, filtered to local place names",
+  "auth": "free API token",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "see provider",
+  "observedLatency": null,
+  "license": "CC BY-NC 4.0 (as commonly published by the provider; terms not re-read in this test)",
+  "class": "near-real-time",
+  "status": "needs-key",
+  "tested": {
+   "at": "2026-12-22",
+   "result": "Engine adapter reads Cloudflare Radar outages through @twinfile/feeds"
+  },
+  "limitations": "CC BY-NC.",
+  "adapter": "server/src/adapters/internet/outages.ts",
+  "activation": "CLOUDFLARE_RADAR_TOKEN"
+ },
+ {
+  "id": "ripestat-bgp",
+  "name": "Campus network visibility",
+  "provider": "RIPEstat",
+  "category": "internet",
+  "docs": "https://stat.ripe.net/",
+  "endpoint": "https://stat.ripe.net/data/routing-status/data.json",
+  "dataType": "JSON",
+  "coverage": "Networks named in the city file",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "8 h",
+  "observedLatency": null,
+  "license": "RIPEstat terms",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-22",
+   "result": "Engine adapter reads RIPEstat routing visibility through @twinfile/feeds"
+  },
+  "limitations": "Updated every 8 h, so it will not catch short outages. Cities without named networks publish an empty routing reading.",
+  "adapter": "server/src/adapters/internet/outages.ts"
  }
 ]

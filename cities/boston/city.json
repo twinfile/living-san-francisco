@@ -79,6 +79,13 @@
     ],
     "standing": "A personal, non-commercial alpha built with AI-assisted development. Not affiliated with or endorsed by the MBTA, the City of Boston or any data provider. Not for navigation, safety or travel decisions. No accounts, no tracking."
   },
+  "feeds": {
+    "internet": {
+      "ioda": { "entityType": "region", "entityCode": "4408", "name": "Massachusetts" },
+      "cloudflare": { "location": "US", "match": "Massachusetts|Boston|New England" },
+      "networks": { "AS3": "MIT", "AS1742": "Harvard", "AS111": "Boston University", "AS156": "Northeastern" }
+    }
+  },
   "repo": "https://github.com/RealMithrandir/living-boston",
   "home": "https://boston.pja.fyi",
   "by": { "name": "Philip Anderson", "url": "https://pja.fyi" },
