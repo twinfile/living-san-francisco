@@ -7,7 +7,6 @@ on:
     branches: [main]
 permissions:
   contents: read
-  packages: read
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
@@ -45,11 +44,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          registry-url: https://npm.pkg.github.com
-          scope: '@twinfile'
       - run: npm ci
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Types
         run: npm run typecheck
       - name: Tests (the engine's, and this city's)
@@ -80,13 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the image
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          umask 077
-          printf '%s' "$NODE_AUTH_TOKEN" > "$RUNNER_TEMP/npm_token"
-          docker build --secret id=npm_token,src="$RUNNER_TEMP/npm_token" -t living-city-ci .
-          rm -f "$RUNNER_TEMP/npm_token"
+        run: docker build -t living-city-ci .
       - name: It starts and serves the page, with every feed switched off
         run: |
           docker run -d --name app --read-only --tmpfs /tmp:size=32m --tmpfs /app/data:uid=1000,gid=1000 -e DISABLE_ADAPTERS=. -p 127.0.0.1:8787:8787 living-city-ci
