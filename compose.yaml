@@ -1,0 +1,77 @@
+# One city on one small server. CITY in .env picks the folder under cities/ (boston when unset);
+# set COMPOSE_PROJECT_NAME there too if you run a different city, so its containers and data keep their own name.
+#   docker compose up -d --build                     app only, on 127.0.0.1:8787
+#   docker compose --profile tunnel up -d --build    plus Cloudflare Tunnel (recommended: no open ports)
+#   docker compose --profile caddy up -d --build     plus Caddy with its own HTTPS certificate
+name: living-san-francisco
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  app:
+    build:
+      context: .
+      secrets:
+        - npm_token
+      args: { CITY: "${CITY:-san-francisco}" }
+    image: living-${CITY:-san-francisco}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8787"
+      HOST: 0.0.0.0
+      DATA_DIR: data
+      CITY: ${CITY:-san-francisco}
+      TRUST_PROXY: ${TRUST_PROXY:-cloudflare}
+    ports: ["127.0.0.1:8787:8787"]
+    volumes:
+      - data:/app/data
+      - ./web/public/city:/app/web/public/city:ro
+    read_only: true
+    tmpfs: ["/tmp:size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
+    ulimits: { nofile: 16384 }
+    stop_grace_period: 15s
+    logging: *logging
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    # kept apart from .env so the app container never sees it
+    env_file:
+      - path: .env.tunnel
+        required: false
+    depends_on: [app]
+    mem_limit: 256m
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: [caddy]
+    ports: ["80:80", "443:443"]
+    environment: { SITE: "${SITE:-localhost}" }
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [app]
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  data:
+  caddy:
+
+secrets:
+  npm_token:
+    environment: NODE_AUTH_TOKEN

@@ -1,0 +1,16 @@
+{
+  "osm": "https://download.geofabrik.de/north-america/us/california/norcal/norcal-latest.osm.pbf",
+  "gtfs": [
+    "https://www.bart.gov/dev/schedules/google_transit.zip",
+    "https://muni-gtfs.apps.sfmta.com/data/muni_gtfs-current.zip"
+  ],
+  "landmarks": [
+    ["Golden Gate Bridge", "structure", 9],
+    ["Transamerica Pyramid", "glass", 2],
+    ["Ferry Building", "civic", 1],
+    ["San Francisco City Hall", "civic", 3],
+    ["Coit Tower", "structure", 4],
+    ["Palace of Fine Arts", "stone", 0],
+    ["Salesforce Tower", "glass", 2]
+  ]
+}

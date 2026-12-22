@@ -1,0 +1,74 @@
+[
+ {
+  "id": "transit-kcm",
+  "name": "King County Metro buses and streetcars",
+  "provider": "King County Metro",
+  "category": "transit",
+  "docs": "https://kingcounty.gov/en/dept/metro/rider-tools/mobile-and-web-apps",
+  "endpoint": "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepositions.pb",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "King County",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "King County terms: redistribution allowed with the legend \"Transit scheduling, geographic, and real-time data provided by permission of King County\" (as reported from the provider's page; re-read before going public)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-05",
+   "result": "HTTP 200, 34 kB of protobuf; vehicles decoded with route names from the static GTFS"
+  },
+  "limitations": "Water taxis were not in the feed when checked.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "transit-soundtransit",
+  "name": "Sound Transit Link light rail and Sounder trains",
+  "provider": "Sound Transit",
+  "category": "transit",
+  "docs": "https://www.soundtransit.org/help-contacts/business-information/open-transit-data-otd",
+  "endpoint": "https://feeds.sound-transit.continuousgtfs.io/vehicle_positions.pb",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "Puget Sound region",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "Sound Transit open transit data terms (not read in this test; read them before going public)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-05",
+   "result": "HTTP 200, 10 kB of protobuf"
+  },
+  "limitations": "The feed is served from a third-party host.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "tide-seattle",
+  "name": "Seattle tide",
+  "provider": "NOAA CO-OPS",
+  "category": "water",
+  "docs": "https://api.tidesandcurrents.noaa.gov/api/prod/",
+  "endpoint": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+  "dataType": "JSON, six-minute water levels",
+  "coverage": "Elliott Bay, station 9447130",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 6 min",
+  "updateFrequency": "6 min",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-05",
+   "result": "HTTP 200 in 0.2 s; level -1.88 m against mean sea level, rising"
+  },
+  "limitations": "Preliminary data, before NOAA's quality review. No flood stages or predictions yet.",
+  "adapter": "cities/seattle/adapters/water/tide.ts"
+ }
+]

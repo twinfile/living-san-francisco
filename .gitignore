@@ -1,0 +1,24 @@
+# dependencies and builds
+node_modules/
+dist/
+# geographic sources and the baked city (see README: get or rebuild)
+.geo/
+web/public/
+release/
+# runtime state
+data/
+*.db
+*.db-*
+*.log
+# secrets
+.env
+.env.*
+!.env.example
+# scratch and editors
+shots/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
+*.swp

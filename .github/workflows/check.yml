@@ -1,0 +1,100 @@
+# Runs on every pull request and on main. Nothing here calls a data provider: tests load the feed files but
+# never poll them, and the image is started with every feed switched off.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # every folder under cities/ with a city.json is checked, so a fork's own city is covered without editing this file
+  cities:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.find.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: find
+        run: echo "list=$(ls cities/*/city.json | sed 's#cities/\(.*\)/city.json#\1#' | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  city:
+    name: ${{ matrix.city }} (node ${{ matrix.node }})
+    needs: cities
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        city: ${{ fromJSON(needs.cities.outputs.list) }}
+        node: [22]
+        include:
+          # the oldest Node the build tools accept (Vite needs 20.19)
+          - city: boston
+            node: '20.19'
+    env:
+      CITY: ${{ matrix.city }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@twinfile'
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Types
+        run: npm run typecheck
+      - name: Tests (the engine's, and this city's)
+        run: npm test
+      - name: Build the page
+        run: npm run build
+      - name: The page carries this city's name
+        run: |
+          title=$(node -p "require('./cities/$CITY/city.json').title")
+          grep -q "<title>$title</title>" dist/index.html
+          ! grep -q '%CITY_' dist/index.html
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Shell scripts parse
+        run: for f in tools/*.sh tools/bake/*.sh deploy/*.sh cities/*/bake.sh; do [ -f "$f" ] || continue; sh -n "$f" || { echo "::error file=$f::does not parse"; exit 1; }; done
+      - name: Bake scripts compile
+        run: python3 -m compileall -q tools/bake cities/*/bake
+      - name: Node tools parse
+        run: for f in tools/*.mjs tools/dev/*.mjs; do node --check "$f"; done
+      - name: Compose file is valid
+        run: docker compose config -q
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          printf '%s' "$NODE_AUTH_TOKEN" > "$RUNNER_TEMP/npm_token"
+          docker build --secret id=npm_token,src="$RUNNER_TEMP/npm_token" -t living-city-ci .
+          rm -f "$RUNNER_TEMP/npm_token"
+      - name: It starts and serves the page, with every feed switched off
+        run: |
+          docker run -d --name app --read-only --tmpfs /tmp:size=32m --tmpfs /app/data:uid=1000,gid=1000 -e DISABLE_ADAPTERS=. -p 127.0.0.1:8787:8787 living-city-ci
+          for i in $(seq 1 30); do curl -fsS localhost:8787/api/health >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS localhost:8787/api/health | tee health.json; echo
+          node -e "const h=require('./health.json'); if (h.sources.total !== 0) { console.error('feeds were not switched off'); process.exit(1); }"
+          curl -fsS localhost:8787/ | grep -q '<title>Living San Francisco</title>'
+          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).length>15?'ok':'few'))")" = ok
+          if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
+      - if: always()
+        run: docker logs app 2>&1 | tail -20 || true

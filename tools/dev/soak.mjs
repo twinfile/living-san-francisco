@@ -1,0 +1,10 @@
+import { launch } from './browser.mjs'; import { execSync } from 'node:child_process';
+const mins = +(process.argv[2] ?? 8), url = 'http://localhost:8787/';
+const b = await launch(1600, 900, ['--js-flags=--expose-gc']);
+const p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = new Map(); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errs.set(m.text().slice(0, 200), (errs.get(m.text().slice(0, 200)) ?? 0) + 1)); p.on('pageerror', (e) => errs.set('PAGE ' + e.message, 1));
+await p.goto(url, { waitUntil: 'commit' }); await p.waitForFunction(() => window.lb?.app && !document.querySelector('.boot'), null, { timeout: 60000 }); await p.evaluate(() => { document.documentElement.requestFullscreen = undefined; lb.app.setAmbient(true); window.worst = 0; window.fr = []; let l = performance.now(); const f = () => { const n = performance.now(); fr.push(n - l); l = n; requestAnimationFrame(f); }; f(); });
+const t0 = Date.now(); let bounced = false; while (Date.now() - t0 < mins * 60e3) {
+  await p.waitForTimeout(30000); const s = await p.evaluate(() => { gc?.(); const q = fr.splice(0).sort((a, b) => a - b), e = lb.e; return { fps: Math.round(e.fps), p95: +q[Math.floor(q.length * 0.95)]?.toFixed(1), p99: +q[Math.floor(q.length * 0.99)]?.toFixed(1), heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geo: e.r.info.memory.geometries, tex: e.r.info.memory.textures, tiles: e.city.stats().tiles, mb: e.city.stats().mb, tracks: lb.fleet.tracks.size, conn: lb.live.connected, scale: e.scale.toFixed(2) }; }); const srv = await fetch(url + 'api/health').then((r) => r.json()).catch(() => ({})); console.log(Math.round((Date.now() - t0) / 1000) + 's', JSON.stringify(s), 'srv', srv.rssMb, srv.sources?.ok, srv.viewers);
+  if (!bounced && Date.now() - t0 > mins * 30e3) { bounced = true; console.log('-- restarting server'); execSync(process.env.RESTART ?? 'docker compose restart app'); }
+}
+console.log([...errs].map(([k, n]) => n + '× ' + k).join('\n')); await b.close();

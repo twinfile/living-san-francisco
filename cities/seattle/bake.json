@@ -1,0 +1,7 @@
+{
+  "osm": "https://download.geofabrik.de/north-america/us/washington-latest.osm.pbf",
+  "gtfs": [
+    "https://metro.kingcounty.gov/GTFS/google_transit.zip",
+    "https://www.soundtransit.org/GTFS-rail/40_gtfs.zip"
+  ]
+}

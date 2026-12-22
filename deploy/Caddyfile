@@ -1,0 +1,6 @@
+# Used only with the caddy profile (no Cloudflare). Set SITE in .env and TRUST_PROXY=proxy.
+{$SITE} {
+	reverse_proxy app:8787 {
+		flush_interval -1
+	}
+}
