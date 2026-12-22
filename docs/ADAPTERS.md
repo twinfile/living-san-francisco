@@ -1,7 +1,7 @@
 # Writing a data source adapter
 
 A feed for one place goes in that city's folder. A feed that works anywhere, taking its place from `city.json` and naming none,
-goes in the engine and reaches every city.
+goes in the engine and reaches every city. Fetch, parse, and catalog URLs live in `@twinfile/feeds`. City adapters map those records onto the scene.
 
 1. Add a record to a file in `cities/<id>/registry/` (or `registry/` for an engine feed). The type is `SourceRecord` in `shared/model.ts`.
 2. Add `cities/<id>/adapters/<domain>/<name>.ts` (or `server/src/adapters/...`) that default-exports
