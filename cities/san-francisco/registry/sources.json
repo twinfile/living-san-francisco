@@ -481,6 +481,30 @@
     "adapter": "server/src/adapters/env/safecast.ts"
   },
   {
+    "id": "safecast-air",
+    "name": "Safecast air",
+    "provider": "Safecast / Blues Airnote",
+    "category": "air",
+    "docs": "https://safecast.org/",
+    "endpoint": "https://safecastdata-us-west-2.s3.amazonaws.com/ingest/prd/s3raw/",
+    "dataType": "JSON",
+    "coverage": "50 km around San Francisco, drawn only inside city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; polled every 30 min",
+    "updateFrequency": "as uploaded",
+    "observedLatency": null,
+    "license": "Safecast ingest CC BY-NC; Airnote CC0",
+    "class": "near-real-time",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-22",
+      "result": "Same Safecast Air watch Inglewood uses; pins appear only for a current PM reading inside bounds."
+    },
+    "limitations": "Watched source. Pins appear only when a PM reading inside the city is newer than 14 days.",
+    "adapter": "server/src/adapters/env/safecast-air.ts"
+  },
+  {
     "id": "firms-fires",
     "name": "FIRMS fire detections",
     "provider": "NASA FIRMS",

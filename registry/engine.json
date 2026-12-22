@@ -484,6 +484,30 @@
   "adapter": "server/src/adapters/env/safecast.ts"
  },
  {
+  "id": "safecast-air",
+  "name": "Safecast air",
+  "provider": "Safecast / Blues Airnote",
+  "category": "air",
+  "docs": "https://safecast.org/",
+  "endpoint": "https://safecastdata-us-west-2.s3.amazonaws.com/ingest/prd/s3raw/",
+  "dataType": "JSON",
+  "coverage": "50 km around the city, drawn only inside city bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 30 min",
+  "updateFrequency": "as uploaded",
+  "observedLatency": null,
+  "license": "Safecast ingest CC BY-NC; Airnote CC0",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-22",
+   "result": "Engine adapter reads Safecast Air ingest and Blues Airnote PM through @twinfile/feeds"
+  },
+  "limitations": "Pins appear only when a PM reading inside the city is newer than 14 days. The public Safecast ingest dump ends in July 2024; recent devices come from the Airnote archive.",
+  "adapter": "server/src/adapters/env/safecast-air.ts"
+ },
+ {
   "id": "space-weather",
   "name": "Kp, aurora, flares, solar wind",
   "provider": "NOAA SWPC",
