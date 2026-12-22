@@ -1,63 +1,6 @@
 import { defineAdapter, ts, plain, redact, xmlAll } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent, type Entity } from '../../../../shared/model.ts';
 
-/** RIPE Atlas: how many of the volunteers' measurement probes around Boston are online. Counts only; hosts are private people. */
-const atlas = defineAdapter({
-  id: 'ripe-atlas',
-  intervalMs: 10 * 60e3,
-  async poll(ctx) {
-    const q = 'https://atlas.ripe.net/api/v2/probes/?latitude__gte=42.15&latitude__lte=42.58&longitude__gte=-71.34&longitude__lte=-70.74&page_size=200&fields=id,asn_v4,is_anchor,status_since';
-    const [on, off] = [await ctx.json(q + '&status=1'), await ctx.json(q + '&status=2')], now = Date.now();
-    const dropped = (off.results ?? []).filter((p: any) => now - p.status_since * 1000 < 3600e3), asn = new Map<number, number>(); for (const p of on.results) if (p.asn_v4) asn.set(p.asn_v4, (asn.get(p.asn_v4) ?? 0) + 1);
-    ctx.env('internet', { probesOnline: on.count, droppedLastHour: dropped.length, networks: asn.size, anchors: on.results.filter((p: any) => p.is_anchor).length }, now);
-    const share = dropped.length / Math.max(1, on.count + dropped.length);
-    ctx.setEvents(dropped.length >= 4 && share > 0.2 ? [{ id: 'ripe-atlas:drop-' + Math.floor(now / 36e5), kind: 'internet-outage', source: 'ripe-atlas', title: `${dropped.length} of ${on.count + dropped.length} Boston internet probes went offline within an hour`, detail: 'Measurement probes lose contact when their network or power fails. A few always do; this many is unusual.', t: now, severity: share > 0.4 ? 2 : 1, basis: 'observed', url: 'https://atlas.ripe.net/', expires: now + 2 * 3600e3, props: { share: Math.round(share * 100) / 100 } }] : []);
-  },
-});
-
-const ioda = defineAdapter({
-  id: 'ioda',
-  intervalMs: 10 * 60e3,
-  async poll(ctx) {
-    const now = Math.floor(Date.now() / 1000), B = 'https://api.ioda.inetintel.cc.gatech.edu/v2', REGION = 4408; // Massachusetts
-    const [e, s] = await Promise.all([ctx.json(`${B}/outages/events?from=${now - 864e2}&until=${now}&entityType=region&entityCode=${REGION}&limit=20`, { timeoutMs: 40000 }), ctx.json(`${B}/signals/raw/region/${REGION}?from=${now - 6 * 3600}&until=${now}&maxPoints=40`, { timeoutMs: 40000 })]);
-    const sig: Record<string, unknown> = {}; let t = 0;
-    for (const g of (s.data ?? []).flat()) {
-      if (!['bgp', 'ping-slash24', 'merit-nt'].includes(g.datasource)) continue;
-      const v = (g.values ?? []) as (number | null)[]; for (let i = v.length - 1; i >= 0; i--) if (typeof v[i] === 'number') { sig[{ bgp: 'bgpPrefixes24', 'ping-slash24': 'activeBlocks24', 'merit-nt': 'telescope' }[g.datasource as 'bgp']!] = Math.round(v[i] as number); t = Math.max(t, (g.from + i * g.step) * 1000); break; }
-    }
-    ctx.env('reachability', { region: 'Massachusetts', ...sig, source: 'IODA, Georgia Tech' }, t || now * 1000);
-    ctx.setEvents((e.data ?? []).map((x: any): CityEvent => ({ id: `ioda:${x.datasource}-${x.start}`, kind: 'internet-outage', source: 'ioda', title: 'Internet disruption detected in Massachusetts', detail: `Signal: ${x.datasource}. Lasted ${Math.round(x.duration / 60)} minutes so far.`, t: x.start * 1000, start: x.start * 1000, end: (x.start + x.duration) * 1000, severity: x.score > 10000 ? 2 : 1, basis: 'observed', url: `https://ioda.inetintel.cc.gatech.edu/region/${REGION}`, expires: (x.start + x.duration) * 1000 + 6 * 36e5, props: { signal: x.datasource } })));
-  },
-});
-
-const cloudflare = defineAdapter({
-  id: 'cloudflare-radar',
-  intervalMs: 15 * 60e3,
-  requires: ['CLOUDFLARE_RADAR_TOKEN'],
-  async poll(ctx) {
-    const d = await ctx.json('https://api.cloudflare.com/client/v4/radar/annotations/outages?location=US&dateRange=7d&limit=20', { headers: { authorization: 'Bearer ' + ctx.secret('CLOUDFLARE_RADAR_TOKEN') } });
-    // national list: keep only what names this region
-    ctx.setEvents((d.result?.annotations ?? []).filter((a: any) => /Massachusetts|Boston|New England/i.test(`${a.scope} ${a.description}`)).map((a: any): CityEvent => ({ id: 'cloudflare-radar:' + a.id, kind: 'internet-outage', source: 'cloudflare-radar', title: `Internet outage: ${plain(a.scope || a.asnsDetails?.[0]?.name || 'Massachusetts', 80)}`, detail: plain(a.description, 300), t: ts(a.startDate) ?? Date.now(), start: ts(a.startDate), end: ts(a.endDate), severity: 2, basis: 'observed', url: 'https://radar.cloudflare.com/outage-center', props: { cause: a.outage?.outageCause } })));
-  },
-});
-
-/** Campus backbones: are MIT, Harvard, BU and Northeastern still visible to the world's route collectors? */
-const bgp = defineAdapter({
-  id: 'ripestat-bgp',
-  intervalMs: 60 * 60e3,
-  async poll(ctx) {
-    const AS: Record<string, string> = { AS3: 'MIT', AS1742: 'Harvard', AS111: 'Boston University', AS156: 'Northeastern' }, out: object[] = [], ev: CityEvent[] = []; let t = 0;
-    for (const [as, name] of Object.entries(AS)) {
-      const d = (await ctx.json(`https://stat.ripe.net/data/routing-status/data.json?resource=${as}`, { timeoutMs: 45000 })).data, v = d.visibility?.v4, q = ts(d.query_time + 'Z') ?? Date.now(); t = Math.max(t, q);
-      const share = v?.total_ris_peers ? v.ris_peers_seeing / v.total_ris_peers : undefined;
-      out.push({ as, name, visible: share === undefined ? undefined : Math.round(share * 1000) / 1000, prefixes4: d.announced_space?.v4?.prefixes, neighbours: d.observed_neighbours });
-      if (share !== undefined && v.total_ris_peers > 50 && share < 0.5) ev.push({ id: `ripestat-bgp:${as}-${Math.floor(q / 36e5)}`, kind: 'internet-outage', source: 'ripestat-bgp', title: `${name} network has partly vanished from the global internet`, detail: `Only ${Math.round(share * 100)}% of RIPE route collectors can see ${as}.`, t: q, severity: 2, basis: 'observed', url: `https://stat.ripe.net/${as}`, expires: q + 3 * 36e5, props: {} });
-    }
-    ctx.env('routing', { networks: out }, t); ctx.setEvents(ev);
-  },
-});
-
 const peering = defineAdapter({
   id: 'peeringdb',
   intervalMs: 24 * 3600e3,
@@ -124,4 +67,4 @@ const wiki = defineAdapter({
   },
 });
 
-export default [atlas, ioda, cloudflare, bgp, peering, wspr, cityWeb, wiki];
+export default [peering, wspr, cityWeb, wiki];
