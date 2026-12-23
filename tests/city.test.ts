@@ -165,6 +165,16 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
     for (let i = 0; i < east.s.sa.length; i += 4) if (east.s.sa[i] === 41) steel++;
     expect(sasTop).toBeGreaterThan(140);
     expect(steel).toBeGreaterThan(400);
+    const ybi = gunzipSync(readFileSync(`${city}/g/4_3.bin.gz`));
+    const west = decodeTile(ybi.buffer.slice(ybi.byteOffset, ybi.byteOffset + ybi.byteLength) as ArrayBuffer);
+    let ybiTop = 0;
+    for (let i = 0; i < west.s.sp.length; i += 4) ybiTop = Math.max(ybiTop, west.s.sp[i + 1] / 16);
+    expect(ybiTop).toBeGreaterThan(60);
+    const far = gunzipSync(readFileSync(`${city}/f/0_0.bin.gz`));
+    const lod = decodeTile(far.buffer.slice(far.byteOffset, far.byteOffset + far.byteLength) as ArrayBuffer);
+    let farTop = 0;
+    for (let i = 0; i < lod.s.op.length; i += 4) farTop = Math.max(farTop, lod.s.op[i + 1] / 16);
+    expect(farTop).toBeGreaterThan(50);
   });
 });
 
@@ -173,4 +183,5 @@ describe('renderer portability', () => {
   it('avoids shader features that Direct3D emulates slowly or inexactly', () => { expect(src).not.toMatch(/flat varying/); expect(src).not.toMatch(/exp2\(/); });
   it('keeps the default display mode free of extra passes', async () => { const { MODES } = await import('../web/src/engine/modes.ts'); expect(MODES.default).toEqual({ id: 'default', edges: null, overlay: false, mono: false }); for (const [id, m] of Object.entries(MODES)) { expect(m.id).toBe(id); if (m.edges) { for (const c of [...m.edges.line, ...m.edges.back]) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); } expect(m.edges.keep).toBeLessThan(1); } } });
   it('orders quality tiers sensibly', async () => { const { SETTINGS, TIERS } = await import('../web/src/engine/device.ts'); for (let i = 1; i < TIERS.length; i++) { const a = SETTINGS[TIERS[i - 1]], b = SETTINGS[TIERS[i]]; expect(b.maxPx).toBeGreaterThan(a.maxPx); expect(b.city).toBeGreaterThan(a.city); expect(b.budget).toBeGreaterThan(a.budget); } expect(SETTINGS.high.refl && SETTINGS.high.ao).toBe(true); });
+  it('writes depth for far overlay roads so water cannot cover elevated decks', async () => { const { groundMaterial } = await import('../web/src/engine/ground.ts'); expect(groundMaterial('faroverlay').depthWrite).toBe(true); expect(groundMaterial('overlay').depthWrite).toBe(false); });
 });
