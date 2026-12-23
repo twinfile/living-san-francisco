@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { saneShipSize, shipClass } from '../server/src/adapters/sea/_ais.ts';
+import { saneShipSize } from '@twinfile/feeds';
+import { shipClass } from '../server/src/adapters/sea/_ais.ts';
 import { plausibleVesselLength, vesselLength } from '../web/src/live/fleet.ts';
 
 describe('AIS ship size', () => {

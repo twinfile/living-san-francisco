@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { saneShipSize, shipMmsi } from '@twinfile/feeds';
 import { MPS_PER_KNOT, type AdapterContext } from '../../core/adapter.ts';
 import type { Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
@@ -14,26 +15,6 @@ const NAV: Record<number, string> = {
   6: 'Aground', 7: 'Fishing', 8: 'Under sail', 11: 'Towing astern', 12: 'Pushing ahead or towing alongside', 14: 'Distress beacon active',
 };
 const BOXES = /^(MSC|MAERSK|COSCO|EVER |OOCL|CMA CGM|ZIM|ONE |YM |HAPAG|APL |HMM)/;
-
-/** Longest plausible hull for an AIS ship type, in metres. */
-function typeMaxLength(type?: number): number {
-  if (type == null || type === 0) return 450;
-  if (type === 50) return 45;
-  if (type === 31 || type === 32 || type === 51 || type === 52) return 90;
-  if (type === 36 || type === 37) return 100;
-  if (type === 30) return 120;
-  if (type === 55 || (type >= 40 && type <= 49)) return 160;
-  if (type >= 60 && type <= 69) return 360;
-  return 450;
-}
-
-/** AIS length and beam, or nothing when the reported size cannot belong to that ship type. */
-export function saneShipSize(length?: number, beam?: number, type?: number): { length?: number; beam?: number } {
-  const L = Number.isFinite(length) && (length as number) >= 3 && (length as number) <= typeMaxLength(type) ? length : undefined;
-  let B = Number.isFinite(beam) && (beam as number) >= 1 && (beam as number) <= 70 ? beam : undefined;
-  if (L != null && B != null && B > L) B = undefined;
-  return { length: L, beam: B };
-}
 
 /** Ship-and-cargo type (ITU-R M.1371) to the renderer's classes. */
 export function shipClass(s: Static): { class: string; kindName: string } {
@@ -80,7 +61,7 @@ export class Fleet {
     this.ctx.cacheSet('static', [...this.statics], 30 * 864e5); this.dirty = false; this.saved = Date.now();
   }
   entity(f: Fix): Entity | undefined {
-    if (!/^[2-7]\d{8}$/.test(f.mmsi)) return; // ships only: no shore stations, aids, SAR aircraft or beacons
+    if (!shipMmsi(f.mmsi)) return; // ships only: no shore stations, aids, SAR aircraft or beacons
     const [s, w, n, e] = SEA;
     if (!(f.lat >= s && f.lat <= n && f.lon >= w && f.lon <= e)) return;
     const raw = this.statics.get(f.mmsi) ?? {}, size = saneShipSize(raw.length, raw.beam, raw.type), st = { ...raw, ...size }, c = shipClass(st);
