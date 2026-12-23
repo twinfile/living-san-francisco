@@ -12,8 +12,8 @@ place:
   units: us
   seasons: evergreen
   center: { lat: 37.7793, lon: -122.4193 }
-  bounds: { south: 37.6, west: -122.55, north: 37.89, east: -122.35 }
-  sea: [37.58, -122.57, 37.91, -122.34]
+  bounds: { south: 37.58, west: -122.55, north: 37.94, east: -122.24 }
+  sea: [37.58, -122.57, 37.94, -122.24]
   air: { lat: 37.62, lon: -122.38, nm: 40 }
   airport:
     icao: KSFO

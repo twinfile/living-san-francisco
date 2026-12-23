@@ -130,6 +130,13 @@ describe('city frame', () => {
     expect(inside(37.788, -122.388)).toBe(true);
     expect(inside(37.825, -122.292)).toBe(true);
     expect(inside(37.812, -122.278)).toBe(true);
+    expect(inside(37.80766, -122.26900)).toBe(true);
+    expect(inside(37.79722, -122.26504)).toBe(true);
+    expect(inside(37.87010, -122.26814)).toBe(true);
+    expect(inside(37.90262, -122.29894)).toBe(true);
+    expect(inside(37.93687, -122.35316)).toBe(true);
+    expect(inside(37.6044, -122.4028)).toBe(true);
+    expect(inside(37.58718, -122.36191)).toBe(true);
   });
 });
 
