@@ -13,63 +13,63 @@ def bind(host):
     H = state.bind(host)
     return H
 
-def getAllRoads():
+def get_all_roads():
     return list(range(len(H.ROADS)))
-def getOneRoad(k):
+def get_one_road(k):
     return H.ROADS[k]
-def getManyRoads(keep):
-    return [k for k in getAllRoads() if keep(k)]
-def getAllRails():
+def get_many_roads(keep):
+    return [k for k in get_all_roads() if keep(k)]
+def get_all_rails():
     return list(range(len(H.RAILS)))
-def getOneRail(k):
+def get_one_rail(k):
     return H.RAILS[k]
-def getManyRails(keep):
-    return [k for k in getAllRails() if keep(k)]
-def getAllProf():
+def get_many_rails(keep):
+    return [k for k in get_all_rails() if keep(k)]
+def get_all_prof():
     return list(H.PROF)
-def getOneProf(tag, k):
+def get_one_prof(tag, k):
     return H.PROF[(tag, k)]
-def getManyProf(keep):
-    return [key for key in getAllProf() if keep(key)]
+def get_many_prof(keep):
+    return [key for key in get_all_prof() if keep(key)]
 def road_name(k):
-    return (getOneRoad(k)[8] or '').strip().lower()
+    return (get_one_road(k)[8] or '').strip().lower()
 def road_end_xy(k, end):
-    c = getOneRoad(k)[0].coords[0 if end == 0 else -1]
+    c = get_one_road(k)[0].coords[0 if end == 0 else -1]
     return float(c[0]), float(c[1])
 def key(c):
     return (round(c[0] * 4), round(c[1] * 4))
 def prof_end_z(k, end):
-    z = getOneProf('r', k)[2]
+    z = get_one_prof('r', k)[2]
     return float(z[0] if end == 0 else z[-1])
 def deck_z(g, tag, k, c):
-    s, _, z = getOneProf(tag, k)
+    s, _, z = get_one_prof(tag, k)
     return np.interp([shapely.line_locate_point(g, shapely.points(q)) for q in c], s, z)
 
-def wantsSpan(tags):
+def wants_span(tags):
     return bool(tags.get('bridge:structure') or tags.get('man_made') == 'bridge')
-def getManySpanRows():
+def get_many_span_rows():
     return [(g, st, nm) for g, st, nm in H.L.get('bridge_span', []) if st and g is not None and not g.is_empty]
-def refineOneStruct(i, spans, tree):
-    road = getOneRoad(i)
+def refine_one_struct(i, spans, tree):
+    road = get_one_road(i)
     if not road[4] or H.BR_STRUCT[i]: return
     best = None
     for j in tree.query(road[0].buffer(36), predicate='intersects'):
         dist = road[0].distance(spans[j][0])
         if dist <= 36 and (best is None or dist < best[0]): best = (dist, spans[j][1])
     if best: H.BR_STRUCT[i] = best[1]
-def refineAllStructs():
-    spans = getManySpanRows()
+def refine_all_structs():
+    spans = get_many_span_rows()
     if not spans: return
     tree = STRtree([g for g, _, _ in spans])
-    for i in getAllRoads(): refineOneStruct(i, spans, tree)
+    for i in get_all_roads(): refine_one_struct(i, spans, tree)
 
-def bridgeGroundOne(x, n):
+def bridge_ground_one(x, n):
     wet = H.wet_at(x, n); h = float(H.height(x, n))
     if bool(wet): return 1.15
     if h > 24 and not H.WET.is_empty and shapely.Point(float(x), float(n)).distance(H.WET) < 36: return 1.15
     return h
 def bridge_ground(x, n):
-    if np.isscalar(x) or np.ndim(x) == 0: return bridgeGroundOne(x, n)
+    if np.isscalar(x) or np.ndim(x) == 0: return bridge_ground_one(x, n)
     x = np.asarray(x, float); n = np.asarray(n, float); wet = np.asarray(H.wet_at(x, n), bool)
     out = np.array(H.height(x, n), float)
     if H.WET.is_empty: return out
@@ -96,40 +96,40 @@ def profile(g, br, cl=3, lyr=1):
     if m > 4: z = ndimage.gaussian_filter1d(z, 1.15, mode='nearest')
     return s, p, z
 
-def createOneRoadDeck(i):
-    r = getOneRoad(i)
+def create_one_road_deck(i):
+    r = get_one_road(i)
     if not r[4]: return
     s, p, z = profile(r[0], True, r[1], r[5]); H.PROF[('r', i)] = [s, p, z]
     if r[1] <= 1 and r[0].length > 180 and len(z) and float(np.ptp(z)) < 0.05: H.LEVEL.add(('r', i))
     H.NODES[key(p[0])].append(('r', i, 0)); H.NODES[key(p[-1])].append(('r', i, -1))
-def createOneRailDeck(i):
-    r = getOneRail(i)
+def create_one_rail_deck(i):
+    r = get_one_rail(i)
     if not r[2]: return
     s, p, z = profile(r[0], True, 2, 1); H.PROF[('t', i)] = [s, p, z]
     H.NODES[key(p[0])].append(('t', i, 0)); H.NODES[key(p[-1])].append(('t', i, -1))
-def createManyRoadDecks():
-    for i in getManyRoads(lambda k: getOneRoad(k)[4]): createOneRoadDeck(i)
-def createManyRailDecks():
-    for i in getManyRails(lambda k: getOneRail(k)[2]): createOneRailDeck(i)
-def addOneGroundNode(nodes, geom):
+def create_many_road_decks():
+    for i in get_many_roads(lambda k: get_one_road(k)[4]): create_one_road_deck(i)
+def create_many_rail_decks():
+    for i in get_many_rails(lambda k: get_one_rail(k)[2]): create_one_rail_deck(i)
+def add_one_ground_node(nodes, geom):
     for c in (geom.coords[0], geom.coords[-1]): nodes.add(key(c))
-def getAllGroundNodes():
+def get_all_ground_nodes():
     nodes = set()
-    for i in getManyRoads(lambda k: not getOneRoad(k)[4]): addOneGroundNode(nodes, getOneRoad(i)[0])
-    for i in getManyRails(lambda k: not getOneRail(k)[2]): addOneGroundNode(nodes, getOneRail(i)[0])
+    for i in get_many_roads(lambda k: not get_one_road(k)[4]): add_one_ground_node(nodes, get_one_road(i)[0])
+    for i in get_many_rails(lambda k: not get_one_rail(k)[2]): add_one_ground_node(nodes, get_one_rail(i)[0])
     return nodes
 def ramp_span(LN, da, db):
     both = abs(da) > 0.15 and abs(db) > 0.15
     cap = LN / 2 if both else LN
     return max(1e-6, min(cap, max(90.0, abs(da) / DECK_GRADE))), max(1e-6, min(cap, max(90.0, abs(db) / DECK_GRADE)))
-def joinOneNode(k, ends, ground_nodes):
+def join_one_node(k, ends, ground_nodes):
     zs = [H.PROF[(t, i)][2][e] for t, i, e in ends]; zg = float(H.height(k[0] / 4, k[1] / 4))
     ztop = float(np.max(zs)); joined = len(ends) > 1
     return ztop if ztop > zg + DECK_HOLD else (zg + 0.35 if (k in ground_nodes or not joined) else ztop)
-def joinAllNodes(ground_nodes):
-    return {k: joinOneNode(k, ends, ground_nodes) for k, ends in H.NODES.items()}
-def settleOneDeck(tag, i, NH):
-    s, p, z = getOneProf(tag, i)
+def join_all_nodes(ground_nodes):
+    return {k: join_one_node(k, ends, ground_nodes) for k, ends in H.NODES.items()}
+def settle_one_deck(tag, i, NH):
+    s, p, z = get_one_prof(tag, i)
     a, b = NH[key(p[0])], NH[key(p[-1])]; LN = max(s[-1], 1e-6)
     da, db = a - z[0], b - z[-1]; Ra, Rb = ramp_span(LN, da, db)
     z = z + da * np.clip(1 - s / Ra, 0, 1) + db * np.clip(1 - (LN - s) / Rb, 0, 1)
@@ -137,32 +137,32 @@ def settleOneDeck(tag, i, NH):
     elif LN < 40: z = np.interp(s, [0, LN], [a, b])
     if (tag, i) not in H.LEVEL and min(a, b) > 20: z = np.interp(s, [0, LN], [a, b])
     H.PROF[(tag, i)][2] = z
-def settleAllDecks(NH):
-    for tag, i in getAllProf(): settleOneDeck(tag, i, NH)
-def createAllDecks():
+def settle_all_decks(NH):
+    for tag, i in get_all_prof(): settle_one_deck(tag, i, NH)
+def create_all_decks():
     H.PROF = {}; H.NODES = collections.defaultdict(list); H.LEVEL = set(); H.DECK_LINK = set()
-    createManyRoadDecks(); createManyRailDecks()
-    settleAllDecks(joinAllNodes(getAllGroundNodes()))
+    create_many_road_decks(); create_many_rail_decks()
+    settle_all_decks(join_all_nodes(get_all_ground_nodes()))
 
 def road_nodes():
     nodes = collections.defaultdict(list)
-    for i in getAllRoads():
-        r = getOneRoad(i)
+    for i in get_all_roads():
+        r = get_one_road(i)
         nodes[key(r[0].coords[0])].append((i, 0)); nodes[key(r[0].coords[-1])].append((i, -1))
     return nodes
 def set_road_prof(k, z0, z1):
-    g = getOneRoad(k)[0]; ll = g.length; m = max(2, int(math.ceil(ll / 8)) + 1); s = np.linspace(0, ll, m)
+    g = get_one_road(k)[0]; ll = g.length; m = max(2, int(math.ceil(ll / 8)) + 1); s = np.linspace(0, ll, m)
     p = shapely.get_coordinates(shapely.line_interpolate_point(g, s))
     H.PROF[('r', k)] = [s, p, np.linspace(z0, z1, m)]
-    if not getOneRoad(k)[4]: H.DECK_LINK.add(k)
+    if not get_one_road(k)[4]: H.DECK_LINK.add(k)
 def prof_end_index():
     pts, meta = [], []
-    for tag, j in getManyProf(lambda item: item[0] == 'r'):
+    for tag, j in get_many_prof(lambda item: item[0] == 'r'):
         for e in (0, -1):
             pts.append(shapely.Point(*road_end_xy(j, e))); meta.append((j, e))
     if not pts: return None
     return STRtree(pts), pts, meta
-def nearEnds(index, k, end, max_d=JOIN_M):
+def near_ends(index, k, end, max_d=JOIN_M):
     if index is None: return []
     tree, pts, meta = index
     pt = shapely.Point(*road_end_xy(k, end)); out = []
@@ -172,72 +172,72 @@ def nearEnds(index, k, end, max_d=JOIN_M):
         if pts[int(i)].distance(pt) <= max_d: out.append((j, e))
     return out
 def near_prof_ends(index, k, end, max_d=JOIN_M):
-    return nearEnds(index, k, end, max_d)
-def getManyNeighborEnds(nodes, k, end, index=None):
-    keyed = list(nodes[key(getOneRoad(k)[0].coords[0 if end == 0 else -1])])
+    return near_ends(index, k, end, max_d)
+def get_many_neighbor_ends(nodes, k, end, index=None):
+    keyed = list(nodes[key(get_one_road(k)[0].coords[0 if end == 0 else -1])])
     return keyed + near_prof_ends(index, k, end)
 def neighbor_prof_z(nodes, k, end, index=None):
     best = None; seen = set()
-    for j, e in getManyNeighborEnds(nodes, k, end, index):
+    for j, e in get_many_neighbor_ends(nodes, k, end, index):
         if j == k or j in seen or ('r', j) not in H.PROF: continue
         seen.add(j); z = prof_end_z(j, e)
         if best is None or z > best: best = z
     return best
 def neighbor_prof_name(nodes, k, end, index=None):
     named = ''
-    for j, e in getManyNeighborEnds(nodes, k, end, index):
+    for j, e in get_many_neighbor_ends(nodes, k, end, index):
         if j == k or ('r', j) not in H.PROF: continue
         nm = road_name(j)
         if nm: return nm
         if not named: named = nm
     return named
 
-def getManyDeckCars():
-    return getManyRoads(lambda i: getOneRoad(i)[1] <= 1 and ('r', i) in H.PROF and (getOneRoad(i)[4] or i in H.DECK_LINK))
-def snapOneWalk(i, cars, tree, spans):
-    r = getOneRoad(i)
+def get_many_deck_cars():
+    return get_many_roads(lambda i: get_one_road(i)[1] <= 1 and ('r', i) in H.PROF and (get_one_road(i)[4] or i in H.DECK_LINK))
+def snap_one_walk(i, cars, tree, spans):
+    r = get_one_road(i)
     if r[1] < 6: return
     g = r[0]; ck = cars[int(tree.nearest(g))]
-    if g.distance(getOneRoad(ck)[0]) > 24: return
-    if not r[4] and (not spans or min(g.distance(getOneRoad(k)[0]) for k in spans) > 24): return
+    if g.distance(get_one_road(ck)[0]) > 24: return
+    if not r[4] and (not spans or min(g.distance(get_one_road(k)[0]) for k in spans) > 24): return
     if ('r', i) not in H.PROF:
         s, p, z = profile(g, False); H.PROF[('r', i)] = [s, p, z]
         if not r[4]: H.DECK_LINK.add(i)
-    s, p, z = getOneProf('r', i)
-    H.PROF[('r', i)][2] = deck_z(getOneRoad(ck)[0], 'r', ck, p)
+    s, p, z = get_one_prof('r', i)
+    H.PROF[('r', i)][2] = deck_z(get_one_road(ck)[0], 'r', ck, p)
 def snap_walk_decks():
-    cars = getManyDeckCars()
+    cars = get_many_deck_cars()
     if not cars: return
-    tree = STRtree([getOneRoad(i)[0] for i in cars])
+    tree = STRtree([get_one_road(i)[0] for i in cars])
     spans = getattr(H, 'SPAN_ROADS', None) or []
-    for i in getAllRoads(): snapOneWalk(i, cars, tree, spans)
+    for i in get_all_roads(): snap_one_walk(i, cars, tree, spans)
 
 def span_mat(name):
     return H.MAT['span'] if re.search(r'golden gate', name or '', re.I) else H.MAT['bridge']
-def getManySpanCandidates():
-    return getManyRoads(lambda k: getOneRoad(k)[4] and getOneRoad(k)[1] <= 1 and H.BR_STRUCT[k] in SPAN_KINDS and getOneRoad(k)[0].length > 180)
+def get_many_span_candidates():
+    return get_many_roads(lambda k: get_one_road(k)[4] and get_one_road(k)[1] <= 1 and H.BR_STRUCT[k] in SPAN_KINDS and get_one_road(k)[0].length > 180)
 def load_bridge_spans():
     keep = []
-    for k in sorted(getManySpanCandidates(), key=lambda i: -getOneRoad(i)[0].length):
-        g = getOneRoad(k)[0]
-        if any(g.distance(getOneRoad(j)[0]) < 30 for j in keep): continue
+    for k in sorted(get_many_span_candidates(), key=lambda i: -get_one_road(i)[0].length):
+        g = get_one_road(k)[0]
+        if any(g.distance(get_one_road(j)[0]) < 30 for j in keep): continue
         keep.append(k)
     return keep
 
-def liftOneNamedApproach(span, i):
-    r = getOneRoad(i); name = road_name(span); line = getOneRoad(span)[0]
+def lift_one_named_approach(span, i):
+    r = get_one_road(i); name = road_name(span); line = get_one_road(span)[0]
     if i == span or r[1] > 1 or ('r', i) not in H.PROF: return
     if road_name(i) != name or r[0].distance(line) > 220: return
-    s, p, z = getOneProf('r', i); z = np.array(z, float); zg = H.height(p[:, 0], p[:, 1])
-    target = float(np.median(getOneProf('r', span)[2]))
+    s, p, z = get_one_prof('r', i); z = np.array(z, float); zg = H.height(p[:, 0], p[:, 1])
+    target = float(np.median(get_one_prof('r', span)[2]))
     if float(np.median(z)) >= target - 3 or float(np.median(zg)) >= target - 4: return
     H.PROF[('r', i)][2] = np.where(zg < target - 4, np.maximum(z, target), z)
 def lift_named_approaches():
     for k in getattr(H, 'SPAN_ROADS', []) or []:
-        if getOneRoad(k)[1] > 1 or ('r', k) not in H.PROF or not road_name(k): continue
-        for i in getAllRoads(): liftOneNamedApproach(k, i)
-def liftOneDeckLink(k, nodes, index):
-    r = getOneRoad(k)
+        if get_one_road(k)[1] > 1 or ('r', k) not in H.PROF or not road_name(k): continue
+        for i in get_all_roads(): lift_one_named_approach(k, i)
+def lift_one_deck_link(k, nodes, index):
+    r = get_one_road(k)
     if r[1] > 2 or ('r', k) in H.PROF or r[0].length > 280: return False
     za, zb = neighbor_prof_z(nodes, k, 0, index), neighbor_prof_z(nodes, k, -1, index)
     if za is None or zb is None: return False
@@ -249,10 +249,10 @@ def lift_deck_links(nodes):
     while changed:
         changed = False
         index = prof_end_index()
-        for k in getAllRoads():
-            if liftOneDeckLink(k, nodes, index): changed = True
-def growOneDeckRamp(k, nodes, index):
-    r = getOneRoad(k)
+        for k in get_all_roads():
+            if lift_one_deck_link(k, nodes, index): changed = True
+def grow_one_deck_ramp(k, nodes, index):
+    r = get_one_road(k)
     if r[1] > 1 or ('r', k) in H.PROF or r[0].length > 320: return False
     za, zb = neighbor_prof_z(nodes, k, 0, index), neighbor_prof_z(nodes, k, -1, index)
     if za is None and zb is None: return False
@@ -275,40 +275,40 @@ def grow_deck_ramps(nodes):
     for _ in range(80):
         changed = False
         index = prof_end_index()
-        for k in getAllRoads():
-            if growOneDeckRamp(k, nodes, index): changed = True
+        for k in get_all_roads():
+            if grow_one_deck_ramp(k, nodes, index): changed = True
         if not changed: break
-def alignOneParallelDeck(i, cars, tree):
-    g = getOneRoad(i)[0]; name = road_name(i); s, p, z = getOneProf('r', i); z = np.array(z, float)
+def align_one_parallel_deck(i, cars, tree):
+    g = get_one_road(i)[0]; name = road_name(i); s, p, z = get_one_prof('r', i); z = np.array(z, float)
     best = None; best_med = float(np.median(z))
     for idx in tree.query(g.buffer(18), predicate='intersects'):
         j = cars[int(idx)]
-        if j == i or g.distance(getOneRoad(j)[0]) > 16: continue
+        if j == i or g.distance(get_one_road(j)[0]) > 16: continue
         other = road_name(j)
         if name and other and other != name: continue
-        med = float(np.median(getOneProf('r', j)[2]))
+        med = float(np.median(get_one_prof('r', j)[2]))
         if med > best_med + 2.5: best, best_med = j, med
     if best is None: return
-    H.PROF[('r', i)][2] = np.maximum(z, deck_z(getOneRoad(best)[0], 'r', best, p) - 0.4)
+    H.PROF[('r', i)][2] = np.maximum(z, deck_z(get_one_road(best)[0], 'r', best, p) - 0.4)
 def align_parallel_decks():
-    cars = getManyRoads(lambda i: getOneRoad(i)[1] <= 1 and ('r', i) in H.PROF and getOneRoad(i)[0].length > 60)
+    cars = get_many_roads(lambda i: get_one_road(i)[1] <= 1 and ('r', i) in H.PROF and get_one_road(i)[0].length > 60)
     if len(cars) < 2: return
-    tree = STRtree([getOneRoad(i)[0] for i in cars])
-    for i in cars: alignOneParallelDeck(i, cars, tree)
+    tree = STRtree([get_one_road(i)[0] for i in cars])
+    for i in cars: align_one_parallel_deck(i, cars, tree)
 def ramp_prof_end(j, e, top):
-    s, p, z = getOneProf('r', j); z = np.array(z, float); LN = max(float(s[-1]), 1e-6)
+    s, p, z = get_one_prof('r', j); z = np.array(z, float); LN = max(float(s[-1]), 1e-6)
     cur = float(z[0] if e == 0 else z[-1]); d = top - cur
     if abs(d) < 0.35: return
     R = min(LN, max(90.0, abs(d) / DECK_GRADE))
     z = z + d * (np.clip(1 - s / R, 0, 1) if e == 0 else np.clip(1 - (LN - s) / R, 0, 1))
     H.PROF[('r', j)][2] = z
-def stitchOneNode(ends):
+def stitch_one_node(ends):
     zs = [prof_end_z(j, e) for j, e in ends if ('r', j) in H.PROF]
     if len(zs) < 2 or max(zs) - min(zs) < 0.6: return
     top = max(zs)
     for j, e in ends:
         if ('r', j) in H.PROF: ramp_prof_end(j, e, top)
-def stitchNearEnds():
+def stitch_near_ends():
     index = prof_end_index()
     if index is None: return
     tree, pts, meta = index
@@ -320,33 +320,33 @@ def stitchNearEnds():
             top = max(top, prof_end_z(jj, ee))
         ramp_prof_end(j, e, top)
 def stitch_prof_nodes(nodes):
-    for ends in nodes.values(): stitchOneNode(ends)
-    stitchNearEnds()
-def rampOneLanding(k, end, nodes, index):
+    for ends in nodes.values(): stitch_one_node(ends)
+    stitch_near_ends()
+def ramp_one_landing(k, end, nodes, index):
     x, n = road_end_xy(k, end); z_end = prof_end_z(k, end); zg = float(H.height(x, n)) + 0.35
     if z_end < zg + 1.4 or bool(H.wet_at(x, n)): return
-    if getOneRoad(k)[4] and getOneRoad(k)[0].length > 180: return
-    if any(j != k and ('r', j) in H.PROF for j, e in nodes[key(getOneRoad(k)[0].coords[0 if end == 0 else -1])]): return
+    if get_one_road(k)[4] and get_one_road(k)[0].length > 180: return
+    if any(j != k and ('r', j) in H.PROF for j, e in nodes[key(get_one_road(k)[0].coords[0 if end == 0 else -1])]): return
     if near_prof_ends(index, k, end): return
     ramp_prof_end(k, end, zg)
 def ramp_open_landings(nodes):
     index = prof_end_index()
-    for k in getManyRoads(lambda i: getOneRoad(i)[1] <= 1 and ('r', i) in H.PROF):
-        for end in (0, -1): rampOneLanding(k, end, nodes, index)
+    for k in get_many_roads(lambda i: get_one_road(i)[1] <= 1 and ('r', i) in H.PROF):
+        for end in (0, -1): ramp_one_landing(k, end, nodes, index)
 def road_end_index():
     pts, meta = [], []
-    for j in getManyRoads(lambda i: getOneRoad(i)[1] <= 2):
+    for j in get_many_roads(lambda i: get_one_road(i)[1] <= 2):
         for e in (0, -1):
             pts.append(shapely.Point(*road_end_xy(j, e))); meta.append((j, e))
     if not pts: return None
     return STRtree(pts), pts, meta
 def near_road_ends(index, k, end, max_d=JOIN_M):
-    return nearEnds(index, k, end, max_d)
-def extendOneSteepRamp(k, roads):
-    r = getOneRoad(k)
+    return near_ends(index, k, end, max_d)
+def extend_one_steep_ramp(k, roads):
+    r = get_one_road(k)
     if r[1] > 1 or ('r', k) not in H.PROF or r[0].length > 180: return False
     if H.BR_STRUCT[k] in SPAN_KINDS and r[0].length > 80: return False
-    s, p, z = getOneProf('r', k); z = np.array(z, float)
+    s, p, z = get_one_prof('r', k); z = np.array(z, float)
     if len(z) < 2: return False
     grade = float(np.max(np.abs(np.diff(z) / np.maximum(np.diff(s), 1e-6))))
     if grade <= DECK_GRADE + 0.015: return False
@@ -359,10 +359,10 @@ def extendOneSteepRamp(k, roads):
     if low_end == 0: set_road_prof(k, target, high_z)
     else: set_road_prof(k, high_z, target)
     for j, e in near_road_ends(roads, k, low_end):
-        if getOneRoad(j)[1] > 1: continue
+        if get_one_road(j)[1] > 1: continue
         far = -1 if e == 0 else 0
         zg_far = float(H.height(*road_end_xy(j, far))) + 0.35
-        drop = getOneRoad(j)[0].length * DECK_GRADE
+        drop = get_one_road(j)[0].length * DECK_GRADE
         z_far = max(zg_far, target - drop) if target > zg_far else min(zg_far, target + drop)
         if e == 0: set_road_prof(j, target, z_far)
         else: set_road_prof(j, z_far, target)
@@ -371,8 +371,8 @@ def extend_steep_ramps(nodes):
     roads = road_end_index()
     for _ in range(48):
         changed = False
-        for k in getAllRoads():
-            if extendOneSteepRamp(k, roads): changed = True
+        for k in get_all_roads():
+            if extend_one_steep_ramp(k, roads): changed = True
         if not changed: break
 def align_bridge_decks():
     nodes = road_nodes()
@@ -380,11 +380,11 @@ def align_bridge_decks():
     align_parallel_decks(); stitch_prof_nodes(nodes); grow_deck_ramps(nodes)
     extend_steep_ramps(nodes); ramp_open_landings(nodes); stitch_prof_nodes(nodes)
 
-def levelOneSuspensionRoad(i, line, lo, hi, target, name):
-    r = getOneRoad(i)
+def level_one_suspension_road(i, line, lo, hi, target, name):
+    r = get_one_road(i)
     if not r[4] or r[1] > 1 or ('r', i) not in H.PROF: return
     if road_name(i) != name or r[0].distance(line) > 60: return
-    s, p, z = getOneProf('r', i); zn = np.array(z, float)
+    s, p, z = get_one_prof('r', i); zn = np.array(z, float)
     stations = np.array([line.project(shapely.Point(float(q[0]), float(q[1]))) for q in p])
     inside = (stations >= lo - 6) & (stations <= hi + 6); zn[inside] = target
     for n, cs in enumerate(stations):

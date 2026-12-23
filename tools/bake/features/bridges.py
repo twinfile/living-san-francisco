@@ -6,7 +6,7 @@ from features import decks, spans, state
 LAYERS = ('bridge_span',)
 
 def wants_way(tags):
-    return decks.wantsSpan(tags)
+    return decks.wants_span(tags)
 def wants_area(tags):
     return wants_way(tags)
 def collect_way(layers, tags, geom):
@@ -22,8 +22,8 @@ def bind(host):
 def prepare(host):
     bind(host)
     host.DECK_LINK = set(); host.PROF = {}
-    decks.refineAllStructs()
-    decks.createAllDecks()
+    decks.refine_all_structs()
+    decks.create_all_decks()
     decks.snap_walk_decks()
     host.SPAN_ROADS = decks.load_bridge_spans()
     host.BRIDGE_TOWERS = spans.load_bridge_towers(host.SPAN_ROADS)

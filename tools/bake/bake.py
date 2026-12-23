@@ -152,6 +152,7 @@ def bridges_in(bx):
         for k in tree.query(bx, predicate='intersects'):
             if (tag, k) in PROF: return True
     return False
+
 # ------------------------------------------------------------------ mesh helpers
 class Mesh:
     def __init__(s): s.v = []; s.a = []; s.i = []; s.n = 0

@@ -3,37 +3,37 @@ from importlib import import_module
 
 NAMES = ('bridges', 'wheels')
 
-def getOneModule(name):
+def get_one_module(name):
     return import_module(f'features.{name}')
-def getAllModules():
-    return [getOneModule(name) for name in NAMES]
-def getManyModules(keep):
-    return [mod for mod in getAllModules() if keep(mod)]
+def get_all_modules():
+    return [get_one_module(name) for name in NAMES]
+def get_many_modules(keep):
+    return [mod for mod in get_all_modules() if keep(mod)]
 def layer_names():
     names = []
-    for mod in getAllModules(): names.extend(getattr(mod, 'LAYERS', ()))
+    for mod in get_all_modules(): names.extend(getattr(mod, 'LAYERS', ()))
     return tuple(names)
 def wants_way(tags):
-    return any(getattr(mod, 'wants_way', lambda _t: False)(tags) for mod in getAllModules())
+    return any(getattr(mod, 'wants_way', lambda _t: False)(tags) for mod in get_all_modules())
 def wants_area(tags):
-    return any(getattr(mod, 'wants_area', lambda _t: False)(tags) for mod in getAllModules())
+    return any(getattr(mod, 'wants_area', lambda _t: False)(tags) for mod in get_all_modules())
 def collect_node(layers, tags, x, y, oid):
-    for mod in getManyModules(lambda m: getattr(m, 'collect_node', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'collect_node', None)):
         mod.collect_node(layers, tags, x, y, oid)
 def collect_way(layers, tags, geom):
-    for mod in getManyModules(lambda m: getattr(m, 'collect_way', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'collect_way', None)):
         mod.collect_way(layers, tags, geom)
 def collect_area(layers, tags, geom, oid):
-    for mod in getManyModules(lambda m: getattr(m, 'collect_area', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'collect_area', None)):
         mod.collect_area(layers, tags, geom, oid)
 def prepare(host):
-    for mod in getManyModules(lambda m: getattr(m, 'prepare', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'prepare', None)):
         mod.prepare(host)
 def emit_ground(host, mesh, bx, x0, n0):
-    for mod in getManyModules(lambda m: getattr(m, 'emit_ground', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'emit_ground', None)):
         mod.emit_ground(host, mesh, bx, x0, n0)
 def skip_building(host, geom, height, name, x, n):
-    return any(mod.skip_building(host, geom, height, name, x, n) for mod in getManyModules(lambda m: getattr(m, 'skip_building', None)))
+    return any(mod.skip_building(host, geom, height, name, x, n) for mod in get_many_modules(lambda m: getattr(m, 'skip_building', None)))
 def emit_buildings(host, tx, ty, full, mid, rec, tall, footprints, ox, on):
-    for mod in getManyModules(lambda m: getattr(m, 'emit_buildings', None)):
+    for mod in get_many_modules(lambda m: getattr(m, 'emit_buildings', None)):
         mod.emit_buildings(host, tx, ty, full, mid, rec, tall, footprints, ox, on)
