@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { saneShipSize, shipMmsi } from '@twinfile/feeds';
 import { MPS_PER_KNOT, type AdapterContext } from '../../core/adapter.ts';
 import type { Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
@@ -46,10 +47,12 @@ export class Fleet {
     this.salt = ctx.cacheGet<string>('salt') ?? randomBytes(12).toString('hex');
     ctx.cacheSet('salt', this.salt);
     this.statics = new Map(ctx.cacheGet<[string, Static][]>('static') ?? []);
+    for (const st of this.statics.values()) { const d = saneShipSize(st.length, st.beam, st.type); st.length = d.length; st.beam = d.beam; }
   }
   learn(mmsi: string, s: Static) {
     const old = this.statics.get(mmsi) ?? {}, next: Static = { ...old, t: Date.now() };
     for (const [k, v] of Object.entries(s)) if (v !== undefined && v !== '' && v !== 0) (next as any)[k] = v;
+    const d = saneShipSize(next.length, next.beam, next.type); next.length = d.length; next.beam = d.beam;
     this.statics.delete(mmsi); this.statics.set(mmsi, next); this.dirty = true;
     if (this.statics.size > 3000) this.statics.delete(this.statics.keys().next().value!);
   }
@@ -58,10 +61,10 @@ export class Fleet {
     this.ctx.cacheSet('static', [...this.statics], 30 * 864e5); this.dirty = false; this.saved = Date.now();
   }
   entity(f: Fix): Entity | undefined {
-    if (!/^[2-7]\d{8}$/.test(f.mmsi)) return; // ships only: no shore stations, aids, SAR aircraft or beacons
+    if (!shipMmsi(f.mmsi)) return; // ships only: no shore stations, aids, SAR aircraft or beacons
     const [s, w, n, e] = SEA;
     if (!(f.lat >= s && f.lat <= n && f.lon >= w && f.lon <= e)) return;
-    const st = this.statics.get(f.mmsi) ?? {}, c = shipClass(st);
+    const raw = this.statics.get(f.mmsi) ?? {}, size = saneShipSize(raw.length, raw.beam, raw.type), st = { ...raw, ...size }, c = shipClass(st);
     const priv = (c.class === 'pleasure' || c.class === 'sailing' || !st.type) && !((st.length ?? 0) >= 24);
     const still = f.nav === 1 || f.nav === 5 || (f.sog ?? 0) < 0.3, knots = f.sog != null && f.sog < 102 ? f.sog : undefined;
     const hdg = f.hdg != null && f.hdg < 360 ? f.hdg : f.cog != null && f.cog < 360 && (knots ?? 0) > 0.5 ? f.cog : undefined;

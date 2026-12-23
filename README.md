@@ -1,6 +1,6 @@
 # Living San Francisco
 
-**A miniature San Francisco that runs on the real city's live data, from the Golden Gate to SFO.** Bay Wheels docks, aircraft at SFO, the tide at the Golden Gate and the weather at SFO move with the real city.
+**A miniature San Francisco that runs on the real city's live data, from Sausalito and the Marin Headlands across the Golden Gate to SFO.** Bay Wheels docks, aircraft at SFO, the tide at the Golden Gate and the weather at SFO move with the real city.
 
 Part of [Living World](https://world.pja.fyi), a globe of places other people have built. Built on [Living Boston](https://github.com/RealMithrandir/living-boston).
 
@@ -8,7 +8,7 @@ Part of [Living World](https://world.pja.fyi), a globe of places other people ha
 
 ## What it does
 
-- **A real place.** Buildings, streets, rail, the Golden Gate, downtown, the bay and SFO come from OpenStreetMap, Overture Maps and USGS elevation, baked for San Francisco from the Golden Gate to the airport.
+- **A real place.** Buildings, streets, rail, the Golden Gate, Sausalito, the Marin Headlands, downtown, the bay and SFO come from OpenStreetMap, Overture Maps and USGS elevation, baked for San Francisco from the Marin side of the Golden Gate to the airport.
 - **Real motion.** Bay Wheels docks fill and empty with the live station list. Aircraft around SFO and vessels on the bay come from the worldwide feeds. BART trip updates name late trains at the next San Francisco stop. Muni and BART vehicles appear when a 511.org key is set. Baked BART and Muni lines still appear on the map.
 - **Real conditions.** Sun, moon, cloud, rain, fog, visibility and wind shape the scene. The 48-hour forecast, precipitation radar and air quality follow the same live feeds. The weather is the METAR at KSFO, filled in by Open-Meteo. The bay in the model rises and falls with the NOAA tide gauge at the Golden Gate. Offshore buoys set the wave height.
 - **A city that notices things.** Rules read across sources: an NWS warning, gusts at SFO, a high tide, a satellite fire detection, a US holiday. Each note says whether it is observed and what it rests on.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCity, tilesDir } from '../server/src/core/load.ts';
@@ -8,7 +9,8 @@ import { CENTER } from '../shared/model.ts';
 import { check, CITY, ENGINE } from '../shared/city.ts';
 import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
-import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
+import { Path, aircraftModel, skyY, vesselModel, vesselScale } from '../web/src/live/fleet.ts';
+import { Batch, MODELS } from '../web/src/live/models.ts';
 import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
 import { LAYERS, layerOfEvent } from '../web/src/live/layers.ts';
 
@@ -47,6 +49,17 @@ describe('files', () => {
   it('has a valid city file for every city in the repository', () => {
     const bad: string[] = [];
     for (const id of readdirSync(join(ROOT, 'cities'))) { const f = join(ROOT, 'cities', id, 'city.json'); if (!existsSync(f)) continue; try { check(JSON.parse(readFileSync(f, 'utf8')), id); } catch (e) { bad.push((e as Error).message); } }
+    expect(bad).toEqual([]);
+  });
+  it('keeps landmark tints as shader codes, not colours', () => {
+    const styles = new Set(['wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern']);
+    const bad: string[] = [];
+    for (const id of readdirSync(join(ROOT, 'cities'))) {
+      const f = join(ROOT, 'cities', id, 'bake.json'); if (!existsSync(f)) continue;
+      for (const [i, row] of (JSON.parse(readFileSync(f, 'utf8')).landmarks ?? []).entries()) {
+        if (!Array.isArray(row) || row.length !== 3 || typeof row[0] !== 'string' || !styles.has(row[1]) || !Number.isInteger(row[2]) || row[2] < 0 || row[2] > 9) bad.push(`cities/${id}/bake.json landmarks[${i}]`);
+      }
+    }
     expect(bad).toEqual([]);
   });
   const cities = () => readdirSync(join(ROOT, 'cities')).filter((id) => existsSync(join(ROOT, 'cities', id, 'city.json'))).map((id) => JSON.parse(readFileSync(join(ROOT, 'cities', id, 'city.json'), 'utf8')));
@@ -104,7 +117,31 @@ describe('geometry', () => {
   it('round-trips coordinates', () => { const lon = CENTER.lon + 0.0553, lat = CENTER.lat + 0.0089; expect(toLon(toX(lon))).toBeCloseTo(lon, 9); expect(toLat(toZ(lat))).toBeCloseTo(lat, 9); expect(toX(CENTER.lon)).toBe(0); });
   it('projects onto a path and back', () => { const p = new Path(Float32Array.from([0, 0, 5, 0, 100, 0, 5, 1, 100, 100, 9, 0])); expect(p.len).toBe(200); const [s, d] = p.project(50, 4); expect(s).toBeCloseTo(50); expect(d).toBeCloseTo(4); const o = p.at(150, { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }); expect([o.x, o.z, o.y]).toEqual([100, 50, 7]); });
   it('picks plausible aircraft', () => { expect(aircraftModel('B789')).toBe('wide'); expect(aircraftModel('A321')).toBe('narrow'); expect(aircraftModel('E75L')).toBe('regional'); expect(aircraftModel('', 'A7')).toBe('heli'); expect(skyY(200)).toBe(200); expect(skyY(10000)).toBeLessThan(2500); });
+  it('scales a long vessel to its length and beam without stretching height to match', () => { const s = vesselScale('boat', 76, 13); expect(s.z).toBeCloseTo(76 / 20); expect(s.x).toBeLessThan(s.z); expect(s.y).toBeLessThan(s.z); expect(vesselScale('boat', 20).y).toBeCloseTo(1); expect(vesselScale('sail', 14).y).toBeCloseTo(1); expect(vesselScale('boat', 76, 34).x).toBeCloseTo(vesselScale('boat', 76).x); expect(vesselModel('other', 162)).toBe('container'); expect(vesselModel('pleasure', 100)).toBe('boat'); });
+  it('drops the previous shadow caster when a vehicle batch grows', () => { const casters: THREE.Object3D[] = []; const b = new Batch(MODELS.boat.geo, false, new THREE.Group(), (o) => casters.push(o), (o) => { const i = casters.indexOf(o); if (i >= 0) casters.splice(i, 1); }); const m = new THREE.Matrix4(), c = new THREE.Color('#fff'); for (let i = 0; i < 33; i++) b.add(m, c, 0, 0); expect(casters).toEqual([b.mesh]); });
   it('gives every switchable event a layer', () => { expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)?.id).toBe('sports'); expect(new Set(LAYERS.map((l) => l.id)).size).toBe(LAYERS.length); });
+});
+
+describe('city frame', () => {
+  it.skipIf(CITY.id !== 'san-francisco')('extends past the Golden Gate and Bay Bridge onto both shores', () => {
+    const { south, west, north, east } = CITY.bounds;
+    const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
+    expect(inside(37.8199, -122.4783)).toBe(true);
+    expect(inside(37.8324, -122.4795)).toBe(true);
+    expect(inside(37.8591, -122.4853)).toBe(true);
+    expect(inside(37.8270, -122.4996)).toBe(true);
+    expect(inside(37.8075, -122.475)).toBe(true);
+    expect(inside(37.788, -122.388)).toBe(true);
+    expect(inside(37.825, -122.292)).toBe(true);
+    expect(inside(37.812, -122.278)).toBe(true);
+    expect(inside(37.80766, -122.26900)).toBe(true);
+    expect(inside(37.79722, -122.26504)).toBe(true);
+    expect(inside(37.87010, -122.26814)).toBe(true);
+    expect(inside(37.90262, -122.29894)).toBe(true);
+    expect(inside(37.93687, -122.35316)).toBe(true);
+    expect(inside(37.6044, -122.4028)).toBe(true);
+    expect(inside(37.58718, -122.36191)).toBe(true);
+  });
 });
 
 const city = tilesDir();
@@ -113,6 +150,43 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
   const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
   it('lists only tiles that exist', () => { for (const k of ['g', 'b', 'm', 't', 'f', 'l']) { const have = new Set(readdirSync(`${city}/${k}`)); expect(meta.tiles[k].filter(([x, y]: number[]) => !have.has(`${x}_${y}.bin.gz`))).toEqual([]); } });
   it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
+  it.skipIf(CITY.id !== 'san-francisco')('bakes stadiums, the Golden Gate span and Sausalito', () => {
+    const names = (tile: string) => { const z = gunzipSync(readFileSync(`${city}/b/${tile}.bin.gz`)); return decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer).head.names as string[]; };
+    const haveB = new Set<string>(meta.tiles.b.map(([x, y]: number[]) => `${x}_${y}`));
+    const haveG = new Set<string>(meta.tiles.g.map(([x, y]: number[]) => `${x}_${y}`));
+    expect(haveB.has('2_0') || haveB.has('2_-1')).toBe(true);
+    expect([...haveB].some((k) => names(k).includes('Oracle Park'))).toBe(true);
+    expect([...haveB].some((k) => names(k).includes('Chase Center'))).toBe(true);
+    expect(haveG.has('-6_4') || haveG.has('-5_4') || haveG.has('-6_5')).toBe(true);
+    expect(haveB.has('-6_8') || haveB.has('-6_9') || haveB.has('-5_8')).toBe(true);
+    expect(meta.gh).toBeGreaterThan(865);
+    expect(meta.mats).toEqual(expect.arrayContaining(['bridge', 'span']));
+    const span = gunzipSync(readFileSync(`${city}/g/-6_3.bin.gz`));
+    const decoded = decodeTile(span.buffer.slice(span.byteOffset, span.byteOffset + span.byteLength) as ArrayBuffer);
+    let top = 0, orange = 0;
+    for (let i = 0; i < decoded.s.sp.length; i += 4) top = Math.max(top, decoded.s.sp[i + 1] / 16);
+    for (let i = 0; i < decoded.s.sa.length; i += 4) if (decoded.s.sa[i] === 42) orange++;
+    expect(top).toBeGreaterThan(210);
+    expect(orange).toBeGreaterThan(200);
+    expect(haveB.has('3_1')).toBe(false);
+    const sas = gunzipSync(readFileSync(`${city}/g/5_3.bin.gz`));
+    const east = decodeTile(sas.buffer.slice(sas.byteOffset, sas.byteOffset + sas.byteLength) as ArrayBuffer);
+    let sasTop = 0, steel = 0;
+    for (let i = 0; i < east.s.sp.length; i += 4) sasTop = Math.max(sasTop, east.s.sp[i + 1] / 16);
+    for (let i = 0; i < east.s.sa.length; i += 4) if (east.s.sa[i] === 41) steel++;
+    expect(sasTop).toBeGreaterThan(140);
+    expect(steel).toBeGreaterThan(400);
+    const ybi = gunzipSync(readFileSync(`${city}/g/4_3.bin.gz`));
+    const west = decodeTile(ybi.buffer.slice(ybi.byteOffset, ybi.byteOffset + ybi.byteLength) as ArrayBuffer);
+    let ybiTop = 0;
+    for (let i = 0; i < west.s.sp.length; i += 4) ybiTop = Math.max(ybiTop, west.s.sp[i + 1] / 16);
+    expect(ybiTop).toBeGreaterThan(60);
+    const far = gunzipSync(readFileSync(`${city}/f/0_0.bin.gz`));
+    const lod = decodeTile(far.buffer.slice(far.byteOffset, far.byteOffset + far.byteLength) as ArrayBuffer);
+    let farTop = 0;
+    for (let i = 0; i < lod.s.op.length; i += 4) farTop = Math.max(farTop, lod.s.op[i + 1] / 16);
+    expect(farTop).toBeGreaterThan(50);
+  });
 });
 
 describe('renderer portability', () => {
@@ -120,4 +194,5 @@ describe('renderer portability', () => {
   it('avoids shader features that Direct3D emulates slowly or inexactly', () => { expect(src).not.toMatch(/flat varying/); expect(src).not.toMatch(/exp2\(/); });
   it('keeps the default display mode free of extra passes', async () => { const { MODES } = await import('../web/src/engine/modes.ts'); expect(MODES.default).toEqual({ id: 'default', edges: null, overlay: false, mono: false }); for (const [id, m] of Object.entries(MODES)) { expect(m.id).toBe(id); if (m.edges) { for (const c of [...m.edges.line, ...m.edges.back]) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); } expect(m.edges.keep).toBeLessThan(1); } } });
   it('orders quality tiers sensibly', async () => { const { SETTINGS, TIERS } = await import('../web/src/engine/device.ts'); for (let i = 1; i < TIERS.length; i++) { const a = SETTINGS[TIERS[i - 1]], b = SETTINGS[TIERS[i]]; expect(b.maxPx).toBeGreaterThan(a.maxPx); expect(b.city).toBeGreaterThan(a.city); expect(b.budget).toBeGreaterThan(a.budget); } expect(SETTINGS.high.refl && SETTINGS.high.ao).toBe(true); });
+  it('writes depth for far overlay roads so water cannot cover elevated decks', async () => { const { groundMaterial } = await import('../web/src/engine/ground.ts'); expect(groundMaterial('faroverlay').depthWrite).toBe(true); expect(groundMaterial('overlay').depthWrite).toBe(false); });
 });
