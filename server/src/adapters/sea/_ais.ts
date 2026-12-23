@@ -15,6 +15,26 @@ const NAV: Record<number, string> = {
 };
 const BOXES = /^(MSC|MAERSK|COSCO|EVER |OOCL|CMA CGM|ZIM|ONE |YM |HAPAG|APL |HMM)/;
 
+/** Longest plausible hull for an AIS ship type, in metres. */
+function typeMaxLength(type?: number): number {
+  if (type == null || type === 0) return 450;
+  if (type === 50) return 45;
+  if (type === 31 || type === 32 || type === 51 || type === 52) return 90;
+  if (type === 36 || type === 37) return 100;
+  if (type === 30) return 120;
+  if (type === 55 || (type >= 40 && type <= 49)) return 160;
+  if (type >= 60 && type <= 69) return 360;
+  return 450;
+}
+
+/** AIS length and beam, or nothing when the reported size cannot belong to that ship type. */
+export function saneShipSize(length?: number, beam?: number, type?: number): { length?: number; beam?: number } {
+  const L = Number.isFinite(length) && (length as number) >= 3 && (length as number) <= typeMaxLength(type) ? length : undefined;
+  let B = Number.isFinite(beam) && (beam as number) >= 1 && (beam as number) <= 70 ? beam : undefined;
+  if (L != null && B != null && B > L) B = undefined;
+  return { length: L, beam: B };
+}
+
 /** Ship-and-cargo type (ITU-R M.1371) to the renderer's classes. */
 export function shipClass(s: Static): { class: string; kindName: string } {
   const t = s.type ?? 0, len = s.length ?? 0, n = s.name ?? '';
@@ -46,10 +66,12 @@ export class Fleet {
     this.salt = ctx.cacheGet<string>('salt') ?? randomBytes(12).toString('hex');
     ctx.cacheSet('salt', this.salt);
     this.statics = new Map(ctx.cacheGet<[string, Static][]>('static') ?? []);
+    for (const st of this.statics.values()) { const d = saneShipSize(st.length, st.beam, st.type); st.length = d.length; st.beam = d.beam; }
   }
   learn(mmsi: string, s: Static) {
     const old = this.statics.get(mmsi) ?? {}, next: Static = { ...old, t: Date.now() };
     for (const [k, v] of Object.entries(s)) if (v !== undefined && v !== '' && v !== 0) (next as any)[k] = v;
+    const d = saneShipSize(next.length, next.beam, next.type); next.length = d.length; next.beam = d.beam;
     this.statics.delete(mmsi); this.statics.set(mmsi, next); this.dirty = true;
     if (this.statics.size > 3000) this.statics.delete(this.statics.keys().next().value!);
   }
@@ -61,7 +83,7 @@ export class Fleet {
     if (!/^[2-7]\d{8}$/.test(f.mmsi)) return; // ships only: no shore stations, aids, SAR aircraft or beacons
     const [s, w, n, e] = SEA;
     if (!(f.lat >= s && f.lat <= n && f.lon >= w && f.lon <= e)) return;
-    const st = this.statics.get(f.mmsi) ?? {}, c = shipClass(st);
+    const raw = this.statics.get(f.mmsi) ?? {}, size = saneShipSize(raw.length, raw.beam, raw.type), st = { ...raw, ...size }, c = shipClass(st);
     const priv = (c.class === 'pleasure' || c.class === 'sailing' || !st.type) && !((st.length ?? 0) >= 24);
     const still = f.nav === 1 || f.nav === 5 || (f.sog ?? 0) < 0.3, knots = f.sog != null && f.sog < 102 ? f.sog : undefined;
     const hdg = f.hdg != null && f.hdg < 360 ? f.hdg : f.cog != null && f.cog < 360 && (knots ?? 0) > 0.5 ? f.cog : undefined;
