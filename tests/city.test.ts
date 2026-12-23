@@ -118,12 +118,50 @@ describe('geometry', () => {
   it('gives every switchable event a layer', () => { expect(layerOfEvent({ kind: 'sports', source: 'x' } as any)?.id).toBe('sports'); expect(new Set(LAYERS.map((l) => l.id)).size).toBe(LAYERS.length); });
 });
 
+describe('city frame', () => {
+  it('extends past the Golden Gate Bridge onto the Marin shore', () => {
+    const { south, west, north, east } = CITY.bounds;
+    const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
+    expect(inside(37.8199, -122.4783)).toBe(true);
+    expect(inside(37.8324, -122.4795)).toBe(true);
+    expect(inside(37.8591, -122.4853)).toBe(true);
+    expect(inside(37.8270, -122.4996)).toBe(true);
+  });
+});
+
 const city = tilesDir();
 // only when tiles are installed, and only if they are this city's
 describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('baked city', () => {
   const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
   it('lists only tiles that exist', () => { for (const k of ['g', 'b', 'm', 't', 'f', 'l']) { const have = new Set(readdirSync(`${city}/${k}`)); expect(meta.tiles[k].filter(([x, y]: number[]) => !have.has(`${x}_${y}.bin.gz`))).toEqual([]); } });
   it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
+  it.skipIf(CITY.id !== 'san-francisco')('bakes stadiums, the Golden Gate span and Sausalito', () => {
+    const names = (tile: string) => { const z = gunzipSync(readFileSync(`${city}/b/${tile}.bin.gz`)); return decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer).head.names as string[]; };
+    const haveB = new Set<string>(meta.tiles.b.map(([x, y]: number[]) => `${x}_${y}`));
+    const haveG = new Set<string>(meta.tiles.g.map(([x, y]: number[]) => `${x}_${y}`));
+    expect(haveB.has('2_0') || haveB.has('2_-1')).toBe(true);
+    expect([...haveB].some((k) => names(k).includes('Oracle Park'))).toBe(true);
+    expect([...haveB].some((k) => names(k).includes('Chase Center'))).toBe(true);
+    expect(haveG.has('-6_4') || haveG.has('-5_4') || haveG.has('-6_5')).toBe(true);
+    expect(haveB.has('-6_8') || haveB.has('-6_9') || haveB.has('-5_8')).toBe(true);
+    expect(meta.gh).toBeGreaterThan(865);
+    expect(meta.mats).toEqual(expect.arrayContaining(['bridge', 'span']));
+    const span = gunzipSync(readFileSync(`${city}/g/-6_3.bin.gz`));
+    const decoded = decodeTile(span.buffer.slice(span.byteOffset, span.byteOffset + span.byteLength) as ArrayBuffer);
+    let top = 0, orange = 0;
+    for (let i = 0; i < decoded.s.sp.length; i += 4) top = Math.max(top, decoded.s.sp[i + 1] / 16);
+    for (let i = 0; i < decoded.s.sa.length; i += 4) if (decoded.s.sa[i] === 42) orange++;
+    expect(top).toBeGreaterThan(210);
+    expect(orange).toBeGreaterThan(200);
+    expect(haveB.has('3_1')).toBe(false);
+    const sas = gunzipSync(readFileSync(`${city}/g/5_3.bin.gz`));
+    const east = decodeTile(sas.buffer.slice(sas.byteOffset, sas.byteOffset + sas.byteLength) as ArrayBuffer);
+    let sasTop = 0, steel = 0;
+    for (let i = 0; i < east.s.sp.length; i += 4) sasTop = Math.max(sasTop, east.s.sp[i + 1] / 16);
+    for (let i = 0; i < east.s.sa.length; i += 4) if (east.s.sa[i] === 41) steel++;
+    expect(sasTop).toBeGreaterThan(140);
+    expect(steel).toBeGreaterThan(400);
+  });
 });
 
 describe('renderer portability', () => {

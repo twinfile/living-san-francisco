@@ -3,13 +3,30 @@
   "id": "san-francisco",
   "name": "San Francisco",
   "title": "Living San Francisco",
-  "region": "San Francisco, the Golden Gate and SFO",
-  "description": "A miniature San Francisco that runs on the real city's live data, from the Golden Gate to SFO.",
+  "region": "San Francisco, the Golden Gate, Marin and SFO",
+  "description": "A miniature San Francisco that runs on the real city's live data, from Sausalito and the Marin Headlands across the Golden Gate to SFO.",
   "tz": "America/Los_Angeles",
-  "center": { "lat": 37.7793, "lon": -122.4193 },
-  "bounds": { "south": 37.60, "west": -122.53, "north": 37.84, "east": -122.35 },
-  "sea": [37.58, -122.55, 37.86, -122.34],
-  "air": { "lat": 37.62, "lon": -122.38, "nm": 40 },
+  "center": {
+    "lat": 37.7793,
+    "lon": -122.4193
+  },
+  "bounds": {
+    "south": 37.6,
+    "west": -122.55,
+    "north": 37.89,
+    "east": -122.35
+  },
+  "sea": [
+    37.58,
+    -122.57,
+    37.91,
+    -122.34
+  ],
+  "air": {
+    "lat": 37.62,
+    "lon": -122.38,
+    "nm": 40
+  },
   "airport": {
     "icao": "KSFO",
     "iata": "SFO",
@@ -19,10 +36,38 @@
     "groundM": 4,
     "geoidM": -32,
     "runways": [
-      ["01L", 37.607898, -122.382929, "19R", 37.626481, -122.370609],
-      ["01R", 37.606330, -122.381041, "19L", 37.627342, -122.367111],
-      ["10L", 37.628739, -122.393392, "28R", 37.613534, -122.357141],
-      ["10R", 37.626291, -122.393105, "28L", 37.611712, -122.358349]
+      [
+        "01L",
+        37.607898,
+        -122.382929,
+        "19R",
+        37.626481,
+        -122.370609
+      ],
+      [
+        "01R",
+        37.60633,
+        -122.381041,
+        "19L",
+        37.627342,
+        -122.367111
+      ],
+      [
+        "10L",
+        37.628739,
+        -122.393392,
+        "28R",
+        37.613534,
+        -122.357141
+      ],
+      [
+        "10R",
+        37.626291,
+        -122.393105,
+        "28L",
+        37.611712,
+        -122.358349
+      ]
     ]
   },
   "feeds": {
@@ -33,48 +78,246 @@
       "normalsStation": "KSFO",
       "normalsLabel": "SFO (NWS climate record)",
       "recordsFromYear": 1927,
-      "airnow": { "state": "CA", "areas": ["San Francisco", "Oakland", "Redwood City"] },
+      "airnow": {
+        "state": "CA",
+        "areas": [
+          "San Francisco",
+          "Oakland",
+          "Redwood City"
+        ]
+      },
       "airSource": "EPA AirNow (San Francisco Bay Area), with CAMS model concentrations via Open-Meteo",
-      "radar": { "west": -122.80, "south": 37.45, "east": -122.15, "north": 38.00 }
+      "radar": {
+        "south": 37.45,
+        "west": -122.8,
+        "north": 38,
+        "east": -122.15
+      }
     },
-    "alerts": { "zones": ["CAZ006", "CAC075"], "office": "mtr", "stormOffices": ["MTR"] },
-    "space": { "auroraKp": 7 },
-    "holidays": { "country": "US", "counties": ["US-CA"] },
+    "alerts": {
+      "zones": [
+        "CAZ006",
+        "CAC075"
+      ],
+      "office": "mtr",
+      "stormOffices": [
+        "MTR"
+      ]
+    },
+    "space": {
+      "auroraKp": 7
+    },
+    "holidays": {
+      "country": "US",
+      "counties": [
+        "US-CA"
+      ]
+    },
     "internet": {
-      "ioda": { "entityType": "country", "entityCode": "US", "name": "United States" },
-      "cloudflare": { "location": "US", "match": "San Francisco|Bay Area|Golden Gate" }
+      "ioda": {
+        "entityType": "country",
+        "entityCode": "US",
+        "name": "United States"
+      },
+      "cloudflare": {
+        "location": "US",
+        "match": "San Francisco|Bay Area|Golden Gate"
+      }
     }
   },
   "units": "us",
   "seasons": "evergreen",
   "view": {
-    "open": { "x": 400, "z": -200, "dist": 5600, "az": 32, "tilt": 28 },
-    "openPhone": { "x": 400, "z": -120, "dist": 7200, "az": 32, "tilt": 32 }
+    "open": {
+      "x": 400,
+      "z": -200,
+      "dist": 5600,
+      "az": 32,
+      "tilt": 28
+    },
+    "openPhone": {
+      "x": 400,
+      "z": -120,
+      "dist": 7200,
+      "az": 32,
+      "tilt": 32
+    }
   },
   "places": [
-    ["Civic Center", { "x": 0, "z": 0, "dist": 2800, "az": 20, "tilt": 32 }],
-    ["Whole city", { "x": -800, "z": 4000, "dist": 42000, "az": 10, "tilt": 48 }],
-    ["Ferry Building", { "x": 2255, "z": -1798, "dist": 2200, "az": 200, "tilt": 28 }],
-    ["Golden Gate Bridge", { "x": -5198, "z": -4506, "dist": 3200, "az": 20, "tilt": 26 }],
-    ["Transamerica Pyramid", { "x": 1454, "z": -1765, "dist": 1800, "az": 210, "tilt": 28 }],
-    ["Coit Tower", { "x": 1189, "z": -2564, "dist": 1800, "az": 200, "tilt": 28 }],
-    ["Alcatraz", { "x": -326, "z": -5261, "dist": 2400, "az": 180, "tilt": 26 }],
-    ["Oracle Park", { "x": 2643, "z": 78, "dist": 2000, "az": 220, "tilt": 28 }],
-    ["Painted Ladies", { "x": -1189, "z": 333, "dist": 1800, "az": 40, "tilt": 30 }],
-    ["Bay Bridge", { "x": 3656, "z": -2109, "dist": 2800, "az": 240, "tilt": 28 }],
-    ["Ocean Beach", { "x": -8052, "z": 2209, "dist": 3200, "az": 250, "tilt": 28 }],
-    ["SFO", { "x": 3867, "z": 17814, "dist": 6200, "az": 20, "tilt": 32 }]
+    [
+      "Civic Center",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 2800,
+        "az": 20,
+        "tilt": 32
+      }
+    ],
+    [
+      "Whole city",
+      {
+        "x": -800,
+        "z": 4000,
+        "dist": 42000,
+        "az": 10,
+        "tilt": 48
+      }
+    ],
+    [
+      "Ferry Building",
+      {
+        "x": 2255,
+        "z": -1798,
+        "dist": 2200,
+        "az": 200,
+        "tilt": 28
+      }
+    ],
+    [
+      "Golden Gate Bridge",
+      {
+        "x": -5198,
+        "z": -4506,
+        "dist": 3600,
+        "az": 20,
+        "tilt": 26
+      }
+    ],
+    [
+      "Sausalito",
+      {
+        "x": -5788,
+        "z": -8846,
+        "dist": 2800,
+        "az": 200,
+        "tilt": 28
+      }
+    ],
+    [
+      "Marin Headlands",
+      {
+        "x": -7021,
+        "z": -5294,
+        "dist": 3200,
+        "az": 40,
+        "tilt": 28
+      }
+    ],
+    [
+      "Transamerica Pyramid",
+      {
+        "x": 1454,
+        "z": -1765,
+        "dist": 1800,
+        "az": 210,
+        "tilt": 28
+      }
+    ],
+    [
+      "Coit Tower",
+      {
+        "x": 1189,
+        "z": -2564,
+        "dist": 1800,
+        "az": 200,
+        "tilt": 28
+      }
+    ],
+    [
+      "Alcatraz",
+      {
+        "x": -326,
+        "z": -5261,
+        "dist": 2400,
+        "az": 180,
+        "tilt": 26
+      }
+    ],
+    [
+      "Oracle Park",
+      {
+        "x": 2643,
+        "z": 78,
+        "dist": 2000,
+        "az": 220,
+        "tilt": 28
+      }
+    ],
+    [
+      "Painted Ladies",
+      {
+        "x": -1189,
+        "z": 333,
+        "dist": 1800,
+        "az": 40,
+        "tilt": 30
+      }
+    ],
+    [
+      "Bay Bridge",
+      {
+        "x": 3656,
+        "z": -2109,
+        "dist": 2800,
+        "az": 240,
+        "tilt": 28
+      }
+    ],
+    [
+      "Ocean Beach",
+      {
+        "x": -8052,
+        "z": 2209,
+        "dist": 3200,
+        "az": 250,
+        "tilt": 28
+      }
+    ],
+    [
+      "SFO",
+      {
+        "x": 3867,
+        "z": 17814,
+        "dist": 6200,
+        "az": 20,
+        "tilt": 32
+      }
+    ]
   ],
   "labels": {
     "water": [
-      ["San Francisco Bay", 3462, -3407, 36],
-      ["Pacific Ocean", -8871, 2142, 40],
-      ["Golden Gate", -4105, -2997, 18]
+      [
+        "San Francisco Bay",
+        3462,
+        -3407,
+        36
+      ],
+      [
+        "Pacific Ocean",
+        -8871,
+        2142,
+        40
+      ],
+      [
+        "Golden Gate",
+        -4105,
+        -2997,
+        18
+      ],
+      [
+        "Richardson Bay",
+        -5200,
+        -8200,
+        16
+      ]
     ]
   },
   "text": {
     "bikeshare": "Bay Wheels",
-    "layers": { "bikes": "Bay Wheels docks" },
+    "layers": {
+      "bikes": "Bay Wheels docks"
+    },
     "picture": "San Francisco, the Golden Gate and the bay as a 3D miniature",
     "searchHint": "Try “Golden Gate”, “Bay Wheels”, “SFO” or “tide”.",
     "more": [
@@ -87,11 +330,37 @@
     "buildingRest": "Footprint: OpenStreetMap and Overture. Height from mapped values or estimated from the kind of building",
     "form": "City form is open map and elevation data; colors, windows and trees are stylized.",
     "credits": [
-      "City form: ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
-      ", Overture Maps Foundation, USGS 3DEP. Transit: Bay Wheels, BART, SFMTA. Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " and ",
-      ["adsb.lol", "https://adsb.lol/"], " (ODbL). Weather and water: NOAA, NWS, USGS, ", ["Open-Meteo", "https://open-meteo.com/"],
+      "City form: ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      ", Overture Maps Foundation, USGS 3DEP. Transit: Bay Wheels, BART, SFMTA. Aircraft: ",
+      [
+        "adsb.fi",
+        "https://adsb.fi/"
+      ],
+      " and ",
+      [
+        "adsb.lol",
+        "https://adsb.lol/"
+      ],
+      " (ODbL). Weather and water: NOAA, NWS, USGS, ",
+      [
+        "Open-Meteo",
+        "https://open-meteo.com/"
+      ],
       " (CC BY 4.0), Iowa Environmental Mesonet, EPA AirNow, NDBC, FEMA IPAWS. Roads: Caltrans Lane Closure System. Hubs: Metropolitan Transportation Commission. Science: ",
-      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ", ["Nager.Date", "https://date.nager.at/"], ". "
+      [
+        "iNaturalist",
+        "https://www.inaturalist.org/"
+      ],
+      ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ",
+      [
+        "Nager.Date",
+        "https://date.nager.at/"
+      ],
+      ". "
     ],
     "standing": "An independent experiment. Not affiliated with or endorsed by the City and County of San Francisco, SFMTA, BART or any data provider. Not for navigation, safety or travel decisions."
   },

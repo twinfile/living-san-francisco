@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "A miniature San Francisco that runs on the real city's live data, from the Golden Gate to SFO.",
+  "description": "A miniature San Francisco that runs on the real city's live data, from Sausalito and the Marin Headlands across the Golden Gate to SFO.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
