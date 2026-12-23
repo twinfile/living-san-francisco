@@ -119,7 +119,7 @@ describe('geometry', () => {
 });
 
 describe('city frame', () => {
-  it('extends past the Golden Gate Bridge onto the Marin shore', () => {
+  it.skipIf(CITY.id !== 'san-francisco')('extends past the Golden Gate Bridge onto the Marin shore', () => {
     const { south, west, north, east } = CITY.bounds;
     const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
     expect(inside(37.8199, -122.4783)).toBe(true);
