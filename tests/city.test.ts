@@ -119,13 +119,17 @@ describe('geometry', () => {
 });
 
 describe('city frame', () => {
-  it.skipIf(CITY.id !== 'san-francisco')('extends past the Golden Gate Bridge onto the Marin shore', () => {
+  it.skipIf(CITY.id !== 'san-francisco')('extends past the Golden Gate and Bay Bridge onto both shores', () => {
     const { south, west, north, east } = CITY.bounds;
     const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
     expect(inside(37.8199, -122.4783)).toBe(true);
     expect(inside(37.8324, -122.4795)).toBe(true);
     expect(inside(37.8591, -122.4853)).toBe(true);
     expect(inside(37.8270, -122.4996)).toBe(true);
+    expect(inside(37.8075, -122.475)).toBe(true);
+    expect(inside(37.788, -122.388)).toBe(true);
+    expect(inside(37.825, -122.292)).toBe(true);
+    expect(inside(37.812, -122.278)).toBe(true);
   });
 });
 
